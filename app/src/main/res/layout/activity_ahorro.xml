@@ -1,0 +1,134 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/main"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#F6F6F6"
+    android:backgroundTint="#E4D6BE"
+    tools:context=".AhorroActivity">
+
+    <ImageButton
+        android:id="@+id/imageButton"
+        android:layout_width="386dp"
+        android:layout_height="438dp"
+        android:layout_marginStart="54dp"
+        android:layout_marginTop="328dp"
+        android:backgroundTint="#E4D6BE"
+        android:src="@drawable/alcancia" />
+
+    <TextView
+        android:id="@+id/tot"
+        android:layout_width="232dp"
+        android:layout_height="wrap_content"
+        android:layout_marginHorizontal="120dp"
+        android:layout_marginStart="120dp"
+        android:layout_marginTop="528dp"
+        android:text="$0000.00"
+        android:textAlignment="center"
+        android:textColor="#F8F8F8"
+        android:textSize="48sp"
+        android:textStyle="bold" />
+
+    <TextView
+        android:id="@+id/textView4"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_horizontal"
+        android:text="Ahorros"
+        android:textAlignment="center"
+        android:textColor="#020202"
+        android:textSize="48sp"
+        android:textStyle="bold" />
+
+    <TextView
+        android:id="@+id/textView5"
+        android:layout_width="93dp"
+        android:layout_height="wrap_content"
+        android:layout_marginHorizontal="60dp"
+        android:layout_marginStart="10dp"
+        android:layout_marginTop="528dp"
+        android:fontFamily="sans-serif-smallcaps"
+        android:text="Total ahorrado"
+        android:textColor="#020202"
+        android:textSize="20sp"
+        android:textStyle="bold" />
+
+    <Button
+        android:id="@+id/reg"
+        android:layout_width="175sp"
+        android:layout_height="58dp"
+        android:backgroundTint="#AB702A"
+        android:fontFamily="sans-serif-smallcaps"
+        android:onClick="regresar"
+        android:layout_marginHorizontal="60dp"
+        android:layout_marginStart="10dp"
+        android:layout_marginTop="650dp"
+        android:text="REGRESAR"
+        android:textSize="24sp"
+        android:textStyle="bold" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="234dp"
+        android:layout_marginHorizontal="60dp"
+        android:layout_marginStart="10dp"
+        android:layout_marginTop="68dp"
+        android:background="#FFFFFF"
+        android:backgroundTint="#F6F6F6"
+        android:orientation="vertical">
+
+        <TextView
+            android:id="@+id/textView6"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:fontFamily="sans-serif-smallcaps"
+            android:text="Ingreso de ahorros"
+            android:textAlignment="center"
+            android:textColor="#020202"
+            android:textSize="20sp"
+            android:textStyle="bold" />
+
+        <EditText
+            android:id="@+id/Cantahorro"
+            android:layout_width="match_parent"
+            android:layout_height="66dp"
+            android:background="#E4D6BE"
+            android:ems="10"
+            android:fontFamily="sans-serif-smallcaps"
+            android:hint="Cantidad a ahorrar"
+            android:inputType="numberDecimal"
+            android:textColor="#020202"
+            android:textSize="20sp" />
+
+        <TextView
+            android:id="@+id/textView7"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content" />
+
+        <EditText
+            android:id="@+id/MotivoA"
+            android:layout_width="match_parent"
+            android:layout_height="65dp"
+            android:background="#E4D6BE"
+            android:ems="10"
+            android:fontFamily="sans-serif-smallcaps"
+            android:hint="Motivo de ahorro"
+            android:inputType="text"
+            android:textColor="#020202" />
+
+        <Button
+            android:id="@+id/ahorro"
+            android:layout_width="match_parent"
+            android:layout_height="58dp"
+            android:backgroundTint="#AB702A"
+            android:fontFamily="sans-serif-smallcaps"
+            android:onClick="Ahorro"
+            android:text="AHORRA"
+            android:textSize="24sp"
+            android:textStyle="bold" />
+
+    </LinearLayout>
+
+</FrameLayout>
