@@ -61,35 +61,47 @@ public class RegistrarActivity extends AppCompatActivity implements Response.Lis
         con.setText("");
     }
     public void registrar() {
-        if (!us.getText().toString().isEmpty() && !con.getText().toString().isEmpty()&& !corr.getText().toString().isEmpty()) {
-            String url = "http://10.1.0.178/login/registrarP.php?correo="+corr.getText().toString() +"&usuario="+ us.getText().toString() +
-                    "&contraseña=" + con.getText().toString();
-            JsonObjectRequest jrq = new JsonObjectRequest(Request.Method.GET, url, null, new Response.Listener<JSONObject>() {
-                @Override
-                public void onResponse(JSONObject response) {
-                    try {
-                        JSONArray datos = response.getJSONArray("datos");
-                        if (datos.length() > 0) {
-                            Toast.makeText(RegistrarActivity.this, "Bienvenido", Toast.LENGTH_SHORT).show();
-                            Intent intent = new Intent(RegistrarActivity.this, MenuActivity.class);
-                            startActivity(intent);
-                        } else {
-                            Toast.makeText(RegistrarActivity.this, "Error al registrar", Toast.LENGTH_SHORT).show();
-                        }
-                    } catch (JSONException e) {
-                        e.printStackTrace();
-                    }
-                }
-            }, new Response.ErrorListener() {
-                @Override
-                public void onErrorResponse(VolleyError error) {
-                    error.printStackTrace();
-                }
-            });
-            rq.add(jrq);
-        }else{
+        String correoInput = corr.getText().toString().trim();
+        String usuarioInput = us.getText().toString().trim();
+        String passInput = con.getText().toString().trim();
+
+        if (correoInput.isEmpty() || usuarioInput.isEmpty() || passInput.isEmpty()) {
             Toast.makeText(RegistrarActivity.this, "Faltan datos", Toast.LENGTH_SHORT).show();
+            return;
         }
 
+        SupabaseClient.registrar(correoInput, usuarioInput, passInput, new okhttp3.Callback() {
+            @Override
+            public void onFailure(okhttp3.Call call, java.io.IOException e) {
+                runOnUiThread(() ->
+                        Toast.makeText(RegistrarActivity.this, "Error de conexión", Toast.LENGTH_SHORT).show()
+                );
+            }
+
+            @Override
+            public void onResponse(okhttp3.Call call, okhttp3.Response response) throws java.io.IOException {
+                String respuestaBody = response.body() != null ? response.body().string().trim() : "";
+
+                runOnUiThread(() -> {
+                    if (response.isSuccessful() && respuestaBody.equals("true")) {
+                        Toast.makeText(RegistrarActivity.this, "¡Cuenta creada! Bienvenido", Toast.LENGTH_SHORT).show();
+                        limpiarcajas();
+                        Intent intent = new Intent(RegistrarActivity.this, MenuActivity.class);
+                        intent.putExtra("Usuario", usuarioInput);
+                        startActivity(intent);
+                        finish();
+                    } else if (response.isSuccessful() && respuestaBody.equals("false")) {
+                        Toast.makeText(RegistrarActivity.this, "El usuario o correo ya existe", Toast.LENGTH_SHORT).show();
+                    } else {
+                        Toast.makeText(
+                                RegistrarActivity.this,
+                                "Error " + response.code() + ": " + respuestaBody,
+                                Toast.LENGTH_LONG
+                        ).show();
+                        //Toast.makeText(RegistrarActivity.this, "Error al registrar: " + response.code(), Toast.LENGTH_SHORT).show();
+                    }
+                });
+            }
+        });
     }
 }

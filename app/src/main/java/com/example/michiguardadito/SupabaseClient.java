@@ -32,20 +32,230 @@ public class SupabaseClient {
     }
 
     // 2. Registrar nuevo usuario llamando a registrar_usuario
-    public static void registrar(String usuario, String correo, String contrasena, Callback callback) {
-        String url = SUPABASE_URL + "/rest/v1/rpc/registrar_usuario";
+    public static void registrar(String correo, String usuario, String password, Callback callback) {
+        MediaType JSON = MediaType.get("application/json; charset=utf-8");
         String jsonBody = "{"
-                + "\"p_usuario\":\"" + usuario + "\","
                 + "\"p_correo\":\"" + correo + "\","
-                + "\"p_contrasena\":\"" + contrasena + "\""
+                + "\"p_usuario\":\"" + usuario + "\","
+                + "\"p_contrasena\":\"" + password + "\""
                 + "}";
 
+        RequestBody body = RequestBody.create(jsonBody, JSON);
         Request request = new Request.Builder()
-                .url(url)
+                .url(SUPABASE_URL + "/rest/v1/rpc/registrar_usuario")
                 .addHeader("apikey", SUPABASE_KEY)
                 .addHeader("Authorization", "Bearer " + SUPABASE_KEY)
                 .addHeader("Content-Type", "application/json")
-                .post(RequestBody.create(jsonBody, JSON))
+                .post(body)
+                .build();
+
+        client.newCall(request).enqueue(callback);
+    }
+    public static void registrarAhorro(String idUsuario, String motivo, double cantidad, Callback callback) {
+        MediaType JSON = MediaType.get("application/json; charset=utf-8");
+        String jsonBody = "{"
+                + "\"p_id_usuario\":\"" + idUsuario + "\","
+                + "\"p_motivo\":\"" + motivo + "\","
+                + "\"p_cantidad\":" + cantidad
+                + "}";
+
+        RequestBody body = RequestBody.create(jsonBody, JSON);
+        Request request = new Request.Builder()
+                .url(SUPABASE_URL + "/rest/v1/rpc/registrar_ahorro")
+                .addHeader("apikey", SUPABASE_KEY)
+                .addHeader("Authorization", "Bearer " + SUPABASE_KEY)
+                .addHeader("Content-Type", "application/json")
+                .post(body)
+                .build();
+
+        client.newCall(request).enqueue(callback);
+    }
+
+    public static void obtenerTotalAhorro(String idUsuario, Callback callback) {
+        MediaType JSON = MediaType.get("application/json; charset=utf-8");
+        String jsonBody = "{"
+                + "\"p_id_usuario\":\"" + idUsuario + "\""
+                + "}";
+
+        RequestBody body = RequestBody.create(jsonBody, JSON);
+        Request request = new Request.Builder()
+                .url(SUPABASE_URL + "/rest/v1/rpc/obtener_total_ahorro")
+                .addHeader("apikey", SUPABASE_KEY)
+                .addHeader("Authorization", "Bearer " + SUPABASE_KEY)
+                .addHeader("Content-Type", "application/json")
+                .post(body)
+                .build();
+
+        client.newCall(request).enqueue(callback);
+    }
+    public static void registrarGasto(String idUsuario, String motivo, double cantidad, Callback callback) {
+        MediaType JSON = MediaType.get("application/json; charset=utf-8");
+        String jsonBody = "{"
+                + "\"p_id_usuario\":\"" + idUsuario + "\","
+                + "\"p_motivo\":\"" + motivo + "\","
+                + "\"p_cantidad\":" + cantidad
+                + "}";
+
+        RequestBody body = RequestBody.create(jsonBody, JSON);
+        Request request = new Request.Builder()
+                .url(SUPABASE_URL + "/rest/v1/rpc/registrar_gasto")
+                .addHeader("apikey", SUPABASE_KEY)
+                .addHeader("Authorization", "Bearer " + SUPABASE_KEY)
+                .addHeader("Content-Type", "application/json")
+                .post(body)
+                .build();
+
+        client.newCall(request).enqueue(callback);
+    }
+
+    public static void obtenerListaGastos(String idUsuario, Callback callback) {
+        MediaType JSON = MediaType.get("application/json; charset=utf-8");
+        String jsonBody = "{"
+                + "\"p_id_usuario\":\"" + idUsuario + "\""
+                + "}";
+
+        RequestBody body = RequestBody.create(jsonBody, JSON);
+        Request request = new Request.Builder()
+                .url(SUPABASE_URL + "/rest/v1/rpc/obtener_lista_gastos")
+                .addHeader("apikey", SUPABASE_KEY)
+                .addHeader("Authorization", "Bearer " + SUPABASE_KEY)
+                .addHeader("Content-Type", "application/json")
+                .post(body)
+                .build();
+
+        client.newCall(request).enqueue(callback);
+    }
+    public static void obtenerGastosPorMotivo(String idUsuario, Callback callback) {
+        String jsonBody = "{"
+                + "\"p_id_usuario\":\"" + idUsuario + "\""
+                + "}";
+
+        RequestBody body = RequestBody.create(jsonBody, JSON);
+        Request request = new Request.Builder()
+                .url(SUPABASE_URL + "/rest/v1/rpc/obtener_gastos_por_motivo")
+                .addHeader("apikey", SUPABASE_KEY)
+                .addHeader("Authorization", "Bearer " + SUPABASE_KEY)
+                .addHeader("Content-Type", "application/json")
+                .post(body)
+                .build();
+
+        client.newCall(request).enqueue(callback);
+    }
+    public static void obtenerTotalesPresupuesto(String idUsuario, Callback callback) {
+        String jsonBody = "{"
+                + "\"p_id_usuario\":\"" + idUsuario + "\""
+                + "}";
+
+        RequestBody body = RequestBody.create(jsonBody, JSON);
+        Request request = new Request.Builder()
+                .url(SUPABASE_URL + "/rest/v1/rpc/obtener_totales_presupuesto")
+                .addHeader("apikey", SUPABASE_KEY)
+                .addHeader("Authorization", "Bearer " + SUPABASE_KEY)
+                .addHeader("Content-Type", "application/json")
+                .post(body)
+                .build();
+
+        client.newCall(request).enqueue(callback);
+    }
+    public static void registrarPresupuesto(String idUsuario, double cantidad, Callback callback) {
+        String jsonBody = "{"
+                + "\"p_id_usuario\":\"" + idUsuario + "\","
+                + "\"p_cantidad\":" + cantidad
+                + "}";
+
+        RequestBody body = RequestBody.create(jsonBody, JSON);
+        Request request = new Request.Builder()
+                .url(SUPABASE_URL + "/rest/v1/rpc/registrar_presupuesto")
+                .addHeader("apikey", SUPABASE_KEY)
+                .addHeader("Authorization", "Bearer " + SUPABASE_KEY)
+                .addHeader("Content-Type", "application/json")
+                .post(body)
+                .build();
+
+        client.newCall(request).enqueue(callback);
+    }
+
+    public static void obtenerListaPresupuestos(String idUsuario, Callback callback) {
+        String jsonBody = "{"
+                + "\"p_id_usuario\":\"" + idUsuario + "\""
+                + "}";
+
+        RequestBody body = RequestBody.create(jsonBody, JSON);
+        Request request = new Request.Builder()
+                .url(SUPABASE_URL + "/rest/v1/rpc/obtener_lista_presupuestos")
+                .addHeader("apikey", SUPABASE_KEY)
+                .addHeader("Authorization", "Bearer " + SUPABASE_KEY)
+                .addHeader("Content-Type", "application/json")
+                .post(body)
+                .build();
+
+        client.newCall(request).enqueue(callback);
+    }
+    public static void registrarRecordatorio(String idUsuario, String fecha, String hora, String asunto, Callback callback) {
+        String jsonBody = "{"
+                + "\"p_id_usuario\":\"" + idUsuario + "\","
+                + "\"p_fecha\":\"" + fecha + "\","
+                + "\"p_hora\":\"" + hora + "\","
+                + "\"p_asunto\":\"" + asunto + "\""
+                + "}";
+
+        RequestBody body = RequestBody.create(jsonBody, JSON);
+        Request request = new Request.Builder()
+                .url(SUPABASE_URL + "/rest/v1/rpc/registrar_recordatorio")
+                .addHeader("apikey", SUPABASE_KEY)
+                .addHeader("Authorization", "Bearer " + SUPABASE_KEY)
+                .addHeader("Content-Type", "application/json")
+                .post(body)
+                .build();
+
+        client.newCall(request).enqueue(callback);
+    }
+
+    public static void obtenerRecordatorios(String idUsuario, String fecha, Callback callback) {
+        String jsonBody = "{"
+                + "\"p_id_usuario\":\"" + idUsuario + "\","
+                + "\"p_fecha\":\"" + fecha + "\""
+                + "}";
+
+        RequestBody body = RequestBody.create(jsonBody, JSON);
+        Request request = new Request.Builder()
+                .url(SUPABASE_URL + "/rest/v1/rpc/obtener_recordatorios")
+                .addHeader("apikey", SUPABASE_KEY)
+                .addHeader("Authorization", "Bearer " + SUPABASE_KEY)
+                .addHeader("Content-Type", "application/json")
+                .post(body)
+                .build();
+
+        client.newCall(request).enqueue(callback);
+    }
+
+    public static void eliminarRecordatorio(long id, Callback callback) {
+        String jsonBody = "{\"p_id\":" + id + "}";
+
+        RequestBody body = RequestBody.create(jsonBody, JSON);
+        Request request = new Request.Builder()
+                .url(SUPABASE_URL + "/rest/v1/rpc/eliminar_recordatorio")
+                .addHeader("apikey", SUPABASE_KEY)
+                .addHeader("Authorization", "Bearer " + SUPABASE_KEY)
+                .addHeader("Content-Type", "application/json")
+                .post(body)
+                .build();
+
+        client.newCall(request).enqueue(callback);
+    }
+    public static void actualizarRecordatorio(long id, String nuevoAsunto, Callback callback) {
+        String jsonBody = "{"
+                + "\"p_id\":" + id + ","
+                + "\"p_asunto\":\"" + nuevoAsunto + "\""
+                + "}";
+
+        RequestBody body = RequestBody.create(jsonBody, JSON);
+        Request request = new Request.Builder()
+                .url(SUPABASE_URL + "/rest/v1/rpc/actualizar_recordatorio")
+                .addHeader("apikey", SUPABASE_KEY)
+                .addHeader("Authorization", "Bearer " + SUPABASE_KEY)
+                .addHeader("Content-Type", "application/json")
+                .post(body)
                 .build();
 
         client.newCall(request).enqueue(callback);

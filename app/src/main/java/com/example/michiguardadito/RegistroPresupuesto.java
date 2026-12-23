@@ -2,7 +2,6 @@ package com.example.michiguardadito;
 
 import android.annotation.SuppressLint;
 import android.content.Intent;
-import android.content.SharedPreferences;
 import android.os.Bundle;
 import android.util.Log;
 import android.view.View;
@@ -17,29 +16,25 @@ import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 
-import com.android.volley.Request;
-import com.android.volley.RequestQueue;
-import com.android.volley.Response;
-import com.android.volley.VolleyError;
-import com.android.volley.toolbox.JsonObjectRequest;
-import com.android.volley.toolbox.Volley;
-
 import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
-public class RegistroPresupuesto extends AppCompatActivity implements Response.Listener<JSONObject>, Response.ErrorListener {
+import java.io.IOException;
+import java.util.Locale;
+
+import okhttp3.Call;
+import okhttp3.Callback;
+import okhttp3.Response;
+
+public class RegistroPresupuesto extends AppCompatActivity {
     private EditText presupuesto;
     private TextView mostr;
     public static final String EXTRA_MESSAGE = "Usuario";
     private Button agreg;
-    private  String us;
-    RequestQueue rq;
-    SharedPreferences sharedPreferences;
-
+    private String us;
 
     @SuppressLint("MissingInflatedId")
-
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -55,84 +50,108 @@ public class RegistroPresupuesto extends AppCompatActivity implements Response.L
         us = intent.getStringExtra("Usuario");
         Log.d("DEBUG_ID", "ID Usuario recibido: " + us);
 
-        presupuesto = (EditText) findViewById(R.id.editTextP);
-        mostr = (TextView) findViewById(R.id.textViewpres);
-        agreg = (Button) findViewById(R.id.btnAgregar);
-        rq = Volley.newRequestQueue(this);
-        sharedPreferences = getSharedPreferences("PresupuestoPrefs", MODE_PRIVATE);
-        mostr.setText(sharedPreferences.getString("presupuestos_guardados", ""));
+        presupuesto = findViewById(R.id.editTextP);
+        mostr = findViewById(R.id.textViewpres);
+        agreg = findViewById(R.id.btnAgregar);
 
+        cargarPresupuestos();
 
-        agreg.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                RegisPresupuesto();
-
-            }
-        });
+        agreg.setOnClickListener(v -> regisPresupuesto());
     }
 
     public void regresarP(View view) {
         Intent regr = new Intent(this, PresupuestoActivity.class);
-        regr.putExtra("Usuario",us);
+        regr.putExtra("Usuario", us);
         startActivity(regr);
+        finish();
     }
 
-    @Override
-    public void onErrorResponse(VolleyError error) {
+    public void regisPresupuesto() {
+        String cantidadStr = presupuesto.getText().toString().trim();
 
+        if (us == null || us.isEmpty() || cantidadStr.isEmpty()) {
+            Toast.makeText(this, "Faltan datos", Toast.LENGTH_SHORT).show();
+            return;
+        }
+
+        double cantidad;
+        try {
+            cantidad = Double.parseDouble(cantidadStr);
+            if (cantidad <= 0) {
+                Toast.makeText(this, "Ingresa una cantidad mayor a 0", Toast.LENGTH_SHORT).show();
+                return;
+            }
+        } catch (NumberFormatException e) {
+            Toast.makeText(this, "Cantidad inválida", Toast.LENGTH_SHORT).show();
+            return;
+        }
+
+        SupabaseClient.registrarPresupuesto(us, cantidad, new Callback() {
+            @Override
+            public void onFailure(Call call, IOException e) {
+                runOnUiThread(() ->
+                        Toast.makeText(RegistroPresupuesto.this, "Error de conexión", Toast.LENGTH_SHORT).show()
+                );
+            }
+
+            @Override
+            public void onResponse(Call call, Response response) throws IOException {
+                String respuestaBody = response.body() != null ? response.body().string().trim() : "";
+
+                runOnUiThread(() -> {
+                    if (response.isSuccessful() && respuestaBody.equals("true")) {
+                        Toast.makeText(RegistroPresupuesto.this, "¡Presupuesto registrado!", Toast.LENGTH_SHORT).show();
+                        presupuesto.setText("");
+                        cargarPresupuestos();
+                    } else {
+                        Log.e("RegistroPresupuesto", "Error " + response.code() + ": " + respuestaBody);
+                        Toast.makeText(RegistroPresupuesto.this, "Error al registrar: " + response.code(), Toast.LENGTH_LONG).show();
+                    }
+                });
+            }
+        });
     }
 
-    @Override
-    public void onResponse(JSONObject response) {
-        presupuesto.setText("");
-    }
+    private void cargarPresupuestos() {
+        if (us == null || us.isEmpty()) return;
 
-    public void RegisPresupuesto() {
+        SupabaseClient.obtenerListaPresupuestos(us, new Callback() {
+            @Override
+            public void onFailure(Call call, IOException e) {
+                runOnUiThread(() ->
+                        Log.e("RegistroPresupuesto", "Error de red al cargar lista: " + e.getMessage())
+                );
+            }
 
-        if (!us.isEmpty() && !presupuesto.getText().toString().isEmpty()) {
-            String url = "http://10.1.0.178/login/presupuesto.php?id_usuario=" + us + "&presupuesto=" + presupuesto.getText().toString();
+            @Override
+            public void onResponse(Call call, Response response) throws IOException {
+                String respuestaBody = response.body() != null ? response.body().string().trim() : "";
 
-
-            JsonObjectRequest jrq = new JsonObjectRequest(Request.Method.GET, url, null, new Response.Listener<JSONObject>() {
-                @Override
-                public void onResponse(JSONObject response) {
-                    try {
-                        if (response.has("mensaje")) {
-                            Toast.makeText(RegistroPresupuesto.this, response.getString("mensaje"), Toast.LENGTH_SHORT).show();
-                        }
-
-                        if (response.has("presupuesto")) {
-                            JSONArray presupuestosArray = response.getJSONArray("presupuesto");
+                runOnUiThread(() -> {
+                    if (response.isSuccessful()) {
+                        try {
+                            JSONArray presupuestosArray = new JSONArray(respuestaBody);
                             StringBuilder listaPresupuestos = new StringBuilder();
 
                             for (int i = 0; i < presupuestosArray.length(); i++) {
+                                JSONObject item = presupuestosArray.getJSONObject(i);
+                                double cantidad = item.optDouble("cantidad", 0.0);
                                 listaPresupuestos.append(" $")
-                                        .append(presupuestosArray.getString(i))
+                                        .append(String.format(Locale.US, "%.2f", cantidad))
                                         .append("\n");
                             }
 
-                            mostr.setText(listaPresupuestos.toString());
-                            SharedPreferences.Editor editor = sharedPreferences.edit();
-                            editor.putString("presupuestos_guardados", listaPresupuestos.toString());
-                            editor.apply();
-
+                            mostr.setText(listaPresupuestos.length() > 0
+                                    ? listaPresupuestos.toString()
+                                    : "No hay presupuestos registrados.");
+                        } catch (JSONException e) {
+                            Log.e("RegistroPresupuesto", "Error al parsear JSON: " + e.getMessage());
                         }
-                    } catch (JSONException e) {
-                        e.printStackTrace();
+                    } else {
+                        Log.e("RegistroPresupuesto", "Error " + response.code() + ": " + respuestaBody);
                     }
-                }
-            },
-                    new Response.ErrorListener() {
-                        @Override
-                        public void onErrorResponse(VolleyError error) {
-                            error.printStackTrace();
-                        }
-                    });
-
-            rq.add(jrq);
-        } else {
-            Toast.makeText(RegistroPresupuesto.this, "Faltan datos", Toast.LENGTH_SHORT).show();
-        }
+                });
+            }
+        });
     }
 }

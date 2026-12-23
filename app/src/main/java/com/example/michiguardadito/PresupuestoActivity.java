@@ -14,13 +14,6 @@ import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 
-import com.android.volley.Request;
-import com.android.volley.RequestQueue;
-import com.android.volley.Response;
-import com.android.volley.VolleyError;
-import com.android.volley.toolbox.JsonObjectRequest;
-import com.android.volley.toolbox.StringRequest;
-import com.android.volley.toolbox.Volley;
 import com.github.mikephil.charting.charts.PieChart;
 import com.github.mikephil.charting.data.PieData;
 import com.github.mikephil.charting.data.PieDataSet;
@@ -31,11 +24,17 @@ import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
+
+import okhttp3.Call;
+import okhttp3.Callback;
+import okhttp3.Response;
 
 public class PresupuestoActivity extends AppCompatActivity {
-    TextView gasto,ahorro,movimientos,presupuesto;
+    TextView gasto, ahorro, presupuesto;
     public static final String EXTRA_MESSAGE = "Usuario";
     String usuario;
     PieChart pieChart;
@@ -51,17 +50,24 @@ public class PresupuestoActivity extends AppCompatActivity {
             v.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom);
             return insets;
         });
-        Intent intent=getIntent();
-        String Usuario=MenuActivity.EXTRA_MESSAGE;
-        usuario=intent.getStringExtra(Usuario);
 
-        gasto=(TextView) findViewById(R.id.totalGasto);
-        ahorro=(TextView) findViewById(R.id.totalAhorro);
-        presupuesto=(TextView) findViewById(R.id.totalPresp);
+        Intent intent = getIntent();
+        usuario = intent.getStringExtra(MenuActivity.EXTRA_MESSAGE);
+
+        gasto = findViewById(R.id.totalGasto);
+        ahorro = findViewById(R.id.totalAhorro);
+        presupuesto = findViewById(R.id.totalPresp);
+        pieChart = findViewById(R.id.pieChart);
+
+        pieChart.setUsePercentValues(true);
+        pieChart.getDescription().setEnabled(false);
+        pieChart.setDrawHoleEnabled(false);
+        pieChart.setEntryLabelColor(android.graphics.Color.BLACK);
+        pieChart.setNoDataText("No hay datos de presupuesto para mostrar.");
 
         mostrarTotales();
-        pieChart = findViewById(R.id.pieChart);
     }
+
     @Override
     protected void onResume() {
         super.onResume();
@@ -70,72 +76,75 @@ public class PresupuestoActivity extends AppCompatActivity {
 
     public void ingresar(View view) {
         Intent siguiente = new Intent(this, RegistroPresupuesto.class);
-        siguiente.putExtra("Usuario",usuario);
+        siguiente.putExtra("Usuario", usuario);
         startActivity(siguiente);
     }
 
     public void regresar(View view) {
-        Intent Regresar=new Intent(this, MenuActivity.class);
-        Regresar.putExtra("Usuario",usuario);
-        startActivity(Regresar);
+        Intent regresarIntent = new Intent(this, MenuActivity.class);
+        regresarIntent.putExtra("Usuario", usuario);
+        startActivity(regresarIntent);
+        finish();
     }
+
     private void mostrarTotales() {
-        String url = "http://10.1.0.178/login/totalesAhoyGas.php?id_usuario=" + usuario;
-        Log.e("URL:", url);
-        RequestQueue queue = Volley.newRequestQueue(this);
-        StringRequest stringRequest = new StringRequest(Request.Method.GET, url,
-                new Response.Listener<String>() {
-                    @Override
-                    public void onResponse(String response) {
-                        try {
-                            JSONObject jsonResponse = new JSONObject(response);
-                            String estado = jsonResponse.getString("estado");
+        if (usuario == null || usuario.isEmpty()) return;
 
-                            if (estado.equals("exito")) {
-                                String totalAhorro = jsonResponse.getString("total_ahorro");
-                                String totalGasto = jsonResponse.getString("total_gasto");
-                                String totalPres = jsonResponse.getString("total_presupuesto");
-
-                                ahorro.setText("$" +totalAhorro);
-                                gasto.setText("$" + totalGasto);
-                                presupuesto.setText("$" + (Double.parseDouble(totalPres)-Double.parseDouble(totalGasto)));
-
-                                //PIE CHART
-                                List<PieEntry> entries = new ArrayList<>();
-                                entries.add(new PieEntry(Float.parseFloat(totalAhorro), "Ahorro"));
-                                entries.add(new PieEntry(Float.parseFloat(totalGasto), "Gasto"));
-                                entries.add(new PieEntry((float) (Double.parseDouble(totalPres)-Double.parseDouble(totalGasto)), "Presupuesto"));
-
-                                PieDataSet dataSet = new PieDataSet(entries, "-------PRESUPUESTO");
-                                dataSet.setColors(ColorTemplate.COLORFUL_COLORS);
-
-                                PieData data = new PieData(dataSet);
-                                pieChart.setData(data);
-                                pieChart.invalidate(); // Refrescar el gráfico
-
-                                // Opcional: Configuración adicional del PieChart
-                                pieChart.setUsePercentValues(true);
-                                pieChart.getDescription().setEnabled(false);
-                                pieChart.setDrawHoleEnabled(false);
-                                pieChart.setEntryLabelColor(android.graphics.Color.BLACK);
-
-                            } else {
-                                String mensaje = jsonResponse.getString("mensaje");
-                                Toast.makeText(PresupuestoActivity.this, "Error: " + mensaje, Toast.LENGTH_LONG).show();
-                                Log.e("PresupuestoActivity", "Error de PHP: " + mensaje);
-                            }
-                        } catch (JSONException e) {
-                            Toast.makeText(PresupuestoActivity.this, "Error al parsear JSON: " + e.getMessage(), Toast.LENGTH_LONG).show();
-                            Log.e("PresupuestoActivity", "Error al parsear JSON: " + e.getMessage());
-                        }
-                    }
-                }, new Response.ErrorListener() {
+        SupabaseClient.obtenerTotalesPresupuesto(usuario, new Callback() {
+            @Override
+            public void onFailure(Call call, IOException e) {
+                runOnUiThread(() -> {
+                    Log.e("PresupuestoActivity", "Error de red: " + e.getMessage());
+                    Toast.makeText(PresupuestoActivity.this, "Error de conexión: " + e.getMessage(), Toast.LENGTH_LONG).show();
+                });
+            }
 
             @Override
-            public void onErrorResponse(VolleyError error) {
-                Toast.makeText(PresupuestoActivity.this, "Error de red o servidor: " + error.getMessage(), Toast.LENGTH_LONG).show();
+            public void onResponse(Call call, Response response) throws IOException {
+                String respuestaBody = response.body() != null ? response.body().string().trim() : "";
+
+                runOnUiThread(() -> {
+                    if (response.isSuccessful()) {
+                        try {
+                            JSONArray datos = new JSONArray(respuestaBody);
+                            if (datos.length() > 0) {
+                                JSONObject fila = datos.getJSONObject(0);
+                                double totalAhorro = fila.optDouble("total_ahorro", 0.0);
+                                double totalGasto = fila.optDouble("total_gasto", 0.0);
+                                double totalPres = fila.optDouble("total_presupuesto", 0.0);
+                                double restante = totalPres - totalGasto;
+
+                                ahorro.setText(String.format(Locale.US, "$%.2f", totalAhorro));
+                                gasto.setText(String.format(Locale.US, "$%.2f", totalGasto));
+                                presupuesto.setText(String.format(Locale.US, "$%.2f", restante));
+
+                                List<PieEntry> entries = new ArrayList<>();
+                                if (totalAhorro > 0) entries.add(new PieEntry((float) totalAhorro, "Ahorro"));
+                                if (totalGasto > 0) entries.add(new PieEntry((float) totalGasto, "Gasto"));
+                                if (restante > 0) entries.add(new PieEntry((float) restante, "Presupuesto"));
+
+                                if (!entries.isEmpty()) {
+                                    PieDataSet dataSet = new PieDataSet(entries, "PRESUPUESTO");
+                                    dataSet.setColors(ColorTemplate.COLORFUL_COLORS);
+                                    dataSet.setValueTextSize(12f);
+
+                                    PieData data = new PieData(dataSet);
+                                    pieChart.setData(data);
+                                } else {
+                                    pieChart.clear();
+                                }
+                                pieChart.invalidate();
+                            }
+                        } catch (JSONException e) {
+                            Log.e("PresupuestoActivity", "Error al parsear JSON: " + e.getMessage());
+                            Toast.makeText(PresupuestoActivity.this, "Error al procesar los datos.", Toast.LENGTH_LONG).show();
+                        }
+                    } else {
+                        Log.e("PresupuestoActivity", "Error " + response.code() + ": " + respuestaBody);
+                        Toast.makeText(PresupuestoActivity.this, "Error al obtener totales: " + response.code(), Toast.LENGTH_LONG).show();
+                    }
+                });
             }
         });
-        queue.add(stringRequest);
     }
 }

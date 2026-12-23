@@ -17,26 +17,24 @@ import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 
-import com.android.volley.Request;
-import com.android.volley.RequestQueue;
-import com.android.volley.Response;
-import com.android.volley.VolleyError;
-import com.android.volley.toolbox.JsonObjectRequest;
-import com.android.volley.toolbox.JsonRequest;
-import com.android.volley.toolbox.Volley;
-
 import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
+import java.io.IOException;
+import java.util.Locale;
+
+import okhttp3.Call;
+import okhttp3.Callback;
+import okhttp3.Response;
+
 public class GastoActivity2 extends AppCompatActivity {
     Spinner sp;
     public static final String EXTRA_MESSAGE = "Usuario";
-    RequestQueue rq;
-    JsonRequest jrq;
     TextView movimientos;
     EditText cantAho;
     String usuario;
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -47,62 +45,78 @@ public class GastoActivity2 extends AppCompatActivity {
             v.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom);
             return insets;
         });
-        rq = Volley.newRequestQueue(this);
 
-        Intent intent=getIntent();
-        String Usuario=MainActivity.EXTRA_MESSAGE;
-        usuario=intent.getStringExtra(Usuario);
+        Intent intent = getIntent();
+        usuario = intent.getStringExtra(MainActivity.EXTRA_MESSAGE);
 
-        movimientos=(TextView) findViewById(R.id.movimientos);
+        movimientos = findViewById(R.id.movimientos);
         movimientos.setMovementMethod(new ScrollingMovementMethod());
 
-        cantAho=(EditText) findViewById(R.id.Cantahorro);
-        sp=(Spinner) findViewById(R.id.spinner);
-        String [] opcGasto={"","Renta","Reparaciones","Transporte","Alimentación","Deudas","Servicios","Salud",
-                "Cuidado Personal","Entretenimiento","Educación","Extras"};
-        ArrayAdapter<String> lista=new ArrayAdapter<String>(this, android.R.layout.simple_spinner_item,opcGasto);
+        cantAho = findViewById(R.id.Cantahorro);
+        sp = findViewById(R.id.spinner);
+        String[] opcGasto = {"", "Renta", "Reparaciones", "Transporte", "Alimentación", "Deudas", "Servicios", "Salud",
+                "Cuidado Personal", "Entretenimiento", "Educación", "Extras"};
+        ArrayAdapter<String> lista = new ArrayAdapter<>(this, android.R.layout.simple_spinner_item, opcGasto);
+        lista.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
         sp.setAdapter(lista);
 
         cargarMovimientosGasto();
     }
 
     public void IngresoGast(View view) {
-        if (!cantAho.getText().toString().isEmpty() && !sp.getSelectedItem().equals("")){
-            String url = "http://10.1.0.178/login/registrarGasto.php?id_usuario="+ usuario +"&cantidad="+
-                    cantAho.getText().toString() + "&motivo=" + sp.getSelectedItem().toString();
-            Log.d("DEBUG_URL", "Llamando a URL: " + url);
-            JsonObjectRequest jrq = new JsonObjectRequest(Request.Method.GET, url, null, new Response.Listener<JSONObject>() {
-                @Override
-                public void onResponse(JSONObject response) {
-                    try {
-                        JSONArray datos = response.getJSONArray("datos");
-                        if (datos.length() > 0) {
-                            Toast.makeText(GastoActivity2.this, "¡Gasto Registrado!", Toast.LENGTH_SHORT).show();
-                            Intent intent = new Intent(GastoActivity2.this, GastoActivity.class);
-                            intent.putExtra("Usuario",usuario);
-                            startActivity(intent);
-                        } else {
-                            Toast.makeText(GastoActivity2.this, "Error al registrar", Toast.LENGTH_SHORT).show();
-                        }
-                    } catch (JSONException e) {
-                        e.printStackTrace();
-                    }
-                }
-            }, new Response.ErrorListener() {
-                @Override
-                public void onErrorResponse(VolleyError error) {
-                    error.printStackTrace();
-                }
-            });
-            rq.add(jrq);
-        }else{
-            Toast.makeText(GastoActivity2.this, "Faltan datos", Toast.LENGTH_SHORT).show();
+        String cantidadStr = cantAho.getText().toString().trim();
+        String motivo = sp.getSelectedItem().toString();
+
+        if (cantidadStr.isEmpty() || motivo.isEmpty()) {
+            Toast.makeText(this, "Faltan datos", Toast.LENGTH_SHORT).show();
+            return;
         }
+
+        double cantidad;
+        try {
+            cantidad = Double.parseDouble(cantidadStr);
+            if (cantidad <= 0) {
+                Toast.makeText(this, "Ingresa una cantidad mayor a 0", Toast.LENGTH_SHORT).show();
+                return;
+            }
+        } catch (NumberFormatException e) {
+            Toast.makeText(this, "Cantidad inválida", Toast.LENGTH_SHORT).show();
+            return;
+        }
+
+        SupabaseClient.registrarGasto(usuario, motivo, cantidad, new Callback() {
+            @Override
+            public void onFailure(Call call, IOException e) {
+                runOnUiThread(() ->
+                        Toast.makeText(GastoActivity2.this, "Error de conexión", Toast.LENGTH_SHORT).show()
+                );
+            }
+
+            @Override
+            public void onResponse(Call call, Response response) throws IOException {
+                String respuestaBody = response.body() != null ? response.body().string().trim() : "";
+
+                runOnUiThread(() -> {
+                    if (response.isSuccessful() && respuestaBody.equals("true")) {
+                        Toast.makeText(GastoActivity2.this, "¡Gasto Registrado!", Toast.LENGTH_SHORT).show();
+                        Intent intent = new Intent(GastoActivity2.this, GastoActivity.class);
+                        intent.putExtra("Usuario", usuario);
+                        startActivity(intent);
+                        finish();
+                    } else {
+                        Log.e("GastoActivity2", "Error " + response.code() + ": " + respuestaBody);
+                        Toast.makeText(GastoActivity2.this, "Error al registrar: " + response.code(), Toast.LENGTH_LONG).show();
+                    }
+                });
+            }
+        });
     }
+
     public void regresar(View view) {
         Intent intent = new Intent(this, GastoActivity.class);
-        intent.putExtra("Usuario",usuario);
+        intent.putExtra("Usuario", usuario);
         startActivity(intent);
+        finish();
     }
 
     private void cargarMovimientosGasto() {
@@ -110,48 +124,53 @@ public class GastoActivity2 extends AppCompatActivity {
             if (movimientos != null) movimientos.setText("No se puede cargar movimientos");
             return;
         }
-        String url = "http://10.1.0.178/login/listaGastos.php?id_usuario=" + usuario;
-        Log.d("CargarMovimientos", "URL: " + url);
 
         if (movimientos != null) movimientos.setText("Cargando movimientos...");
 
-        JsonObjectRequest jsonObjectRequest = new JsonObjectRequest(Request.Method.GET, url, null,
-                response -> {
-                    Log.d("CargarMovimientos", "Respuesta: " + response.toString());
-                    try {
-                        String estado = response.optString("estado", "error");
-                        String mensajeServidor = response.optString("mensaje", "");
+        SupabaseClient.obtenerListaGastos(usuario, new Callback() {
+            @Override
+            public void onFailure(Call call, IOException e) {
+                runOnUiThread(() -> {
+                    Log.e("CargarMovimientos", "Error de red: " + e.getMessage());
+                    if (movimientos != null) {
+                        movimientos.setText("Error de red o conexión al cargar movimientos.");
+                    }
+                });
+            }
 
-                        if ("exito".equals(estado)) {
-                            JSONArray datosArray = response.getJSONArray("datos");
-                            StringBuilder sb = new StringBuilder();
+            @Override
+            public void onResponse(Call call, Response response) throws IOException {
+                String respuestaBody = response.body() != null ? response.body().string().trim() : "";
+
+                runOnUiThread(() -> {
+                    if (response.isSuccessful()) {
+                        try {
+                            JSONArray datosArray = new JSONArray(respuestaBody);
                             if (datosArray.length() > 0) {
+                                StringBuilder sb = new StringBuilder();
                                 for (int i = 0; i < datosArray.length(); i++) {
                                     JSONObject movimientoJson = datosArray.getJSONObject(i);
                                     String motivo = movimientoJson.optString("motivo", "Motivo desc.");
-                                    String cantidad = movimientoJson.optString("cantidad", "0.00");
-                                    sb.append(motivo).append(": $").append(cantidad).append("\n\n");
+                                    double cantidad = movimientoJson.optDouble("cantidad", 0.0);
+                                    sb.append(motivo)
+                                            .append(": $")
+                                            .append(String.format(Locale.US, "%.2f", cantidad))
+                                            .append("\n\n");
                                 }
                                 movimientos.setText(sb.toString());
                             } else {
                                 movimientos.setText("No hay movimientos de gasto registrados.");
                             }
-                        } else if ("exito_sin_datos".equals(estado)) {
-                            movimientos.setText(mensajeServidor.isEmpty() ? "No hay movimientos." : mensajeServidor);
-                        } else {
-                            movimientos.setText("Error al cargar: " + mensajeServidor);
-                            Log.e("CargarMovimientos", "Error del servidor: " + mensajeServidor);
+                        } catch (JSONException e) {
+                            Log.e("CargarMovimientos", "Error de parseo JSON: " + e.getMessage());
+                            movimientos.setText("Error al procesar los datos de movimientos.");
                         }
-                    } catch (JSONException e) {
-                        Log.e("CargarMovimientos", "Error de parseo JSON: " + e.getMessage());
-                        movimientos.setText("Error al procesar los datos de movimientos.");
+                    } else {
+                        Log.e("CargarMovimientos", "Error " + response.code() + ": " + respuestaBody);
+                        movimientos.setText("Error al cargar: " + response.code());
                     }
-                },
-                error -> {
-                    Log.e("CargarMovimientos", "Error en Volley: " + error.toString());
-                    if (movimientos != null) movimientos.setText("Error de red o conexión al cargar movimientos.");
                 });
-        rq.add(jsonObjectRequest);
+            }
+        });
     }
-
 }
