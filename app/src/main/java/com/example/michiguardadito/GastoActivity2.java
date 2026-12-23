@@ -54,11 +54,13 @@ public class GastoActivity2 extends AppCompatActivity {
 
         cantAho = findViewById(R.id.Cantahorro);
         sp = findViewById(R.id.spinner);
-        String[] opcGasto = {"", "Renta", "Reparaciones", "Transporte", "Alimentación", "Deudas", "Servicios", "Salud",
+        String[] opcGasto = {"Selccione una categoria", "Renta", "Reparaciones", "Transporte", "Alimentación", "Deudas", "Servicios", "Salud",
                 "Cuidado Personal", "Entretenimiento", "Educación", "Extras"};
-        ArrayAdapter<String> lista = new ArrayAdapter<>(this, android.R.layout.simple_spinner_item, opcGasto);
-        lista.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+
+        ArrayAdapter<String> lista = new ArrayAdapter<>(this, R.layout.item_spinner_michi, opcGasto);
+        lista.setDropDownViewResource(R.layout.item_spinner_dropdown_michi);
         sp.setAdapter(lista);
+
 
         cargarMovimientosGasto();
     }

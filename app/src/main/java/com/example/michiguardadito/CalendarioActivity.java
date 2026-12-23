@@ -1,10 +1,10 @@
 package com.example.michiguardadito;
 
 import android.content.Intent;
+import android.graphics.Color;
 import android.os.Bundle;
 import android.util.Log;
 import android.view.View;
-import android.widget.CalendarView;
 import android.widget.Toast;
 
 import androidx.activity.EdgeToEdge;
@@ -15,6 +15,9 @@ import androidx.core.view.WindowInsetsCompat;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
+import com.prolificinteractive.materialcalendarview.CalendarDay;
+import com.prolificinteractive.materialcalendarview.MaterialCalendarView;
+
 import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
@@ -22,7 +25,9 @@ import org.json.JSONObject;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Calendar;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 import okhttp3.Call;
 import okhttp3.Callback;
@@ -31,15 +36,20 @@ import okhttp3.Response;
 public class CalendarioActivity extends AppCompatActivity {
     String usu;
     public static final String EXTRA_MESSAGE = "Usuario";
-    private CalendarView calendario;
+    private MaterialCalendarView calendario;
     private RecyclerView recyclerView;
     private EventAdapter eventAdapter;
     private String selectedDate;
+
+    // Guarda las fechas que tienen al menos un recordatorio para pintar el puntito rojo
+    private final Set<CalendarDay> diasConRecordatorio = new HashSet<>();
+    private CalendarDay fechaSeleccionadaDay;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
+        com.jakewharton.threetenabp.AndroidThreeTen.init(this);
         setContentView(R.layout.activity_calendario);
         ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main), (v, insets) -> {
             Insets systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
@@ -56,13 +66,25 @@ public class CalendarioActivity extends AppCompatActivity {
 
         eventAdapter = new EventAdapter(new ArrayList<>());
         recyclerView.setAdapter(eventAdapter);
+        calendario.setSelectionColor(Color.parseColor("#364E5E"));
+        calendario.setSelectionColor(Color.parseColor("#364E5E"));
 
+        // Fecha inicial = hoy
         Calendar hoy = Calendar.getInstance();
-        selectedDate = hoy.get(Calendar.YEAR) + "-" + (hoy.get(Calendar.MONTH) + 1) + "-" + hoy.get(Calendar.DAY_OF_MONTH);
+        int anio = hoy.get(Calendar.YEAR);
+        int mes = hoy.get(Calendar.MONTH) + 1;
+        int dia = hoy.get(Calendar.DAY_OF_MONTH);
+
+        fechaSeleccionadaDay = CalendarDay.from(anio, mes, dia);
+        calendario.setSelectedDate(fechaSeleccionadaDay);
+        selectedDate = anio + "-" + mes + "-" + dia;
+
         actualizarEventos();
 
-        calendario.setOnDateChangeListener((view, year, month, dayOfMonth) -> {
-            selectedDate = year + "-" + (month + 1) + "-" + dayOfMonth;
+        // Al tocar cualquier día en el MaterialCalendarView
+        calendario.setOnDateChangedListener((widget, date, selected) -> {
+            fechaSeleccionadaDay = date;
+            selectedDate = date.getYear() + "-" + date.getMonth() + "-" + date.getDay();
             actualizarEventos();
         });
     }
@@ -113,6 +135,16 @@ public class CalendarioActivity extends AppCompatActivity {
                                 ));
                             }
                             eventAdapter.updateEventList(eventosDelDia);
+
+                            // Actualiza el puntito rojo para el día seleccionado
+                            if (fechaSeleccionadaDay != null) {
+                                if (!eventosDelDia.isEmpty()) {
+                                    diasConRecordatorio.add(fechaSeleccionadaDay);
+                                } else {
+                                    diasConRecordatorio.remove(fechaSeleccionadaDay);
+                                }
+                                refrescarDecoradores();
+                            }
                         } catch (JSONException e) {
                             Log.e("CalendarioActivity", "Error al parsear JSON: " + e.getMessage());
                         }
@@ -125,10 +157,63 @@ public class CalendarioActivity extends AppCompatActivity {
         });
     }
 
+    private void refrescarDecoradores() {
+        calendario.removeDecorators();
+        if (!diasConRecordatorio.isEmpty()) {
+            calendario.addDecorator(new EventDecorator(
+                    Color.parseColor("#D94343"),
+                    diasConRecordatorio
+            ));
+        }
+    }
+
     public void Regre(View view) {
         Intent regr = new Intent(this, MenuActivity.class);
         regr.putExtra("Usuario", usu);
         startActivity(regr);
         finish();
+    }
+    private void cargarTodosLosPuntitos() {
+        if (usu == null || usu.isEmpty()) return;
+
+        SupabaseClient.obtenerFechasConRecordatorios(usu, new Callback() {
+            @Override
+            public void onFailure(Call call, IOException e) {
+                runOnUiThread(() ->
+                        Log.e("CalendarioActivity", "Error al cargar fechas: " + e.getMessage())
+                );
+            }
+
+            @Override
+            public void onResponse(Call call, Response response) throws IOException {
+                String respuestaBody = response.body() != null ? response.body().string().trim() : "";
+
+                runOnUiThread(() -> {
+                    if (response.isSuccessful()) {
+                        try {
+                            JSONArray datos = new JSONArray(respuestaBody);
+                            diasConRecordatorio.clear();
+
+                            for (int i = 0; i < datos.length(); i++) {
+                                JSONObject obj = datos.getJSONObject(i);
+                                String fechaStr = obj.optString("date", "").trim(); // formato esperado: yyyy-MM-dd
+                                if (!fechaStr.isEmpty()) {
+                                    String[] partes = fechaStr.split("-");
+                                    if (partes.length == 3) {
+                                        int anio = Integer.parseInt(partes[0]);
+                                        int mes = Integer.parseInt(partes[1]);
+                                        int dia = Integer.parseInt(partes[2]);
+                                        diasConRecordatorio.add(CalendarDay.from(anio, mes, dia));
+                                    }
+                                }
+                            }
+                            refrescarDecoradores();
+                        } catch (Exception e) {
+                            Log.e("CalendarioActivity", "Error al parsear fechas: " + e.getMessage());
+                        }
+                    }
+                });
+            }
+        });
     }
 }

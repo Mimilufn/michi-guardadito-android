@@ -51,12 +51,32 @@ public class GastoActivity extends AppCompatActivity {
         Intent intent = getIntent();
         usuario = intent.getStringExtra(MainActivity.EXTRA_MESSAGE);
 
+
         pieChart = findViewById(R.id.pieChart);
         pieChart.setUsePercentValues(true);
         pieChart.getDescription().setEnabled(false);
-        pieChart.setEntryLabelColor(android.graphics.Color.BLACK);
         pieChart.setNoDataText("No hay datos de gastos para mostrar.");
         pieChart.setHighlightPerTapEnabled(true);
+
+        pieChart.setDrawHoleEnabled(true);
+        pieChart.setHoleRadius(52f);
+        pieChart.setTransparentCircleRadius(57f);
+        pieChart.setHoleColor(android.graphics.Color.WHITE);
+
+
+        pieChart.setDrawEntryLabels(false);
+
+        com.github.mikephil.charting.components.Legend legend = pieChart.getLegend();
+        legend.setVerticalAlignment(com.github.mikephil.charting.components.Legend.LegendVerticalAlignment.BOTTOM);
+        legend.setHorizontalAlignment(com.github.mikephil.charting.components.Legend.LegendHorizontalAlignment.CENTER);
+        legend.setOrientation(com.github.mikephil.charting.components.Legend.LegendOrientation.HORIZONTAL);
+        legend.setWordWrapEnabled(true);
+        legend.setDrawInside(false);
+        legend.setTextSize(13f);
+        legend.setTextColor(android.graphics.Color.parseColor("#2C3E50"));
+        legend.setForm(com.github.mikephil.charting.components.Legend.LegendForm.CIRCLE);
+        legend.setFormSize(10f);
+        legend.setXEntrySpace(14f);
 
         mostrarDatos(usuario);
     }
@@ -118,13 +138,23 @@ public class GastoActivity extends AppCompatActivity {
                             }
 
                             if (!entries.isEmpty()) {
-                                PieDataSet dataSet = new PieDataSet(entries, "Gastos");
-                                dataSet.setColors(ColorTemplate.COLORFUL_COLORS);
-                                dataSet.setValueTextSize(12f);
+                                PieDataSet dataSet = new PieDataSet(entries, "");
+
+                                // Paleta de colores suaves acorde a MichiGuardadito
+                                int[] coloresMichi = new int[]{
+                                        android.graphics.Color.parseColor("#C4746C"), // Terracota
+                                        android.graphics.Color.parseColor("#8E79B0"), // Morado suave
+                                        android.graphics.Color.parseColor("#D4A359"), // Mostaza / ocre
+                                        android.graphics.Color.parseColor("#66A079"), // Verde salvia
+                                        android.graphics.Color.parseColor("#5E9495"), // Verde azulado
+                                        android.graphics.Color.parseColor("#364E5E")  // Azul pizarra
+                                };
+                                dataSet.setColors(coloresMichi);
+                                dataSet.setSliceSpace(3f); // Pequeña separación blanca entre rebanadas
 
                                 PieData pieData = new PieData(dataSet);
                                 pieData.setValueFormatter(new PercentFormatter(pieChart));
-                                pieData.setValueTextColor(android.graphics.Color.BLACK);
+                                pieData.setValueTextColor(android.graphics.Color.WHITE);
                                 pieData.setValueTextSize(12f);
 
                                 pieChart.setData(pieData);

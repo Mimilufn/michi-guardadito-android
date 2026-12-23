@@ -1,133 +1,179 @@
 <?xml version="1.0" encoding="utf-8"?>
-<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<ScrollView
+    xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/main"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#FFFFFF"
+    android:background="#F4F3EB"
+    android:fillViewport="true"
+    android:scrollbars="none"
     tools:context=".GastoActivity2">
 
-    <Button
-        android:id="@+id/ahorro3"
-        android:layout_width="247dp"
-        android:layout_height="65dp"
-        android:layout_marginTop="13dp"
-        android:layout_marginEnd="67dp"
-        android:backgroundTint="#AB702A"
-        android:fontFamily="sans-serif-smallcaps"
-        android:text="Regresar"
-        android:onClick="regresar"
-        android:textSize="24sp"
-        android:textStyle="bold"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintTop_toBottomOf="@+id/linearLayout2" />
-
-    <TextView
-        android:id="@+id/textView4"
+    <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text="Gastos"
-        android:textAlignment="center"
-        android:textColor="#020202"
-        android:textSize="48sp"
-        android:textStyle="bold"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintTop_toTopOf="parent"
-        tools:ignore="MissingConstraints" />
-
-    <LinearLayout
-        android:id="@+id/linearLayout"
-        android:layout_width="match_parent"
-        android:layout_height="234dp"
-        android:layout_marginHorizontal="60dp"
-        android:layout_marginTop="68dp"
-        android:layout_marginEnd="7dp"
-        android:background="#FFFFFF"
-        android:backgroundTint="#F6F6F6"
         android:orientation="vertical"
-        app:layout_constraintEnd_toStartOf="@+id/textView4"
-        app:layout_constraintTop_toTopOf="parent"
-        tools:ignore="MissingConstraints">
+        android:paddingStart="24dp"
+        android:paddingTop="32dp"
+        android:paddingEnd="24dp"
+        android:paddingBottom="28dp">
 
-        <TextView
-            android:id="@+id/totalGasto"
+        <!-- Encabezado: Regresar + Título -->
+        <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:fontFamily="sans-serif-smallcaps"
-            android:text="Ingreso de gastos"
-            android:textAlignment="center"
-            android:textColor="#020202"
-            android:textSize="20sp"
-            android:textStyle="bold" />
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
 
-        <EditText
-            android:id="@+id/Cantahorro"
-            android:layout_width="match_parent"
-            android:layout_height="66dp"
-            android:background="#E4D6BE"
-            android:ems="10"
-            android:fontFamily="sans-serif-smallcaps"
-            android:hint="Cantidad a gastar"
-            android:inputType="numberDecimal"
-            android:textColor="#020202"
-            android:textSize="20sp" />
+            <Button
+                android:id="@+id/ahorro3"
+                android:layout_width="wrap_content"
+                android:layout_height="44dp"
+                android:background="@drawable/bg_btn_outline"
+                android:onClick="regresar"
+                android:paddingStart="16dp"
+                android:paddingEnd="16dp"
+                android:text="←  Regresar"
+                android:textAllCaps="false"
+                android:textColor="#364E5E"
+                android:textSize="14sp"
+                android:textStyle="bold"
+                app:backgroundTint="@null" />
 
-        <TextView
-            android:id="@+id/totalAhorro"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content" />
+            <TextView
+                android:id="@+id/textView4"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="14dp"
+                android:layout_weight="1"
+                android:text="Registrar gasto"
+                android:textColor="#2C3E50"
+                android:textSize="24sp"
+                android:textStyle="bold" />
+        </LinearLayout>
 
-        <Spinner
-            android:id="@+id/spinner"
+        <!-- Formulario de registro -->
+        <LinearLayout
+            android:id="@+id/linearLayout"
             android:layout_width="match_parent"
-            android:textSize="20sp"
-            android:fontFamily="sans-serif-smallcaps"
-            android:layout_height="65dp"
-            android:background="#E2D4BD" />
+            android:layout_height="wrap_content"
+            android:layout_marginTop="24dp"
+            android:orientation="vertical">
 
-        <Button
-            android:id="@+id/ahorro"
+            <TextView
+                android:id="@+id/totalGasto"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="8dp"
+                android:text="Ingreso de gastos"
+                android:textColor="#2C3E50"
+                android:textSize="14sp"
+                android:textStyle="bold" />
+
+            <!-- Campo monto grande estilo prototipo -->
+            <EditText
+                android:id="@+id/Cantahorro"
+                android:layout_width="match_parent"
+                android:layout_height="64dp"
+                android:background="@drawable/bg_input_michi"
+                android:ems="10"
+                android:hint="$0.00  Cantidad a gastar"
+                android:inputType="numberDecimal"
+                android:paddingStart="18dp"
+                android:paddingEnd="18dp"
+                android:textColor="#2C3E50"
+                android:textColorHint="#8A949E"
+                android:textSize="22sp"
+                android:textStyle="bold" />
+
+            <!-- TextView auxiliar (mantenido para compatibilidad con Java) -->
+            <TextView
+                android:id="@+id/totalAhorro"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:textColor="#6B7A85"
+                android:textSize="13sp" />
+
+            <!-- Etiqueta Categoría -->
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="14dp"
+                android:layout_marginBottom="8dp"
+                android:text="Categoría"
+                android:textColor="#2C3E50"
+                android:textSize="14sp"
+                android:textStyle="bold" />
+
+            <!-- Spinner estilizado como input -->
+            <Spinner
+                android:id="@+id/spinner"
+                android:layout_width="match_parent"
+                android:layout_height="54dp"
+                android:background="@drawable/bg_input_michi"
+                android:popupBackground="@drawable/bg_input_michi"
+                android:paddingStart="12dp"
+                android:paddingEnd="12dp" />
+
+            <!-- Botón principal Registrar -->
+            <Button
+                android:id="@+id/ahorro"
+                android:layout_width="match_parent"
+                android:layout_height="52dp"
+                android:layout_marginTop="24dp"
+                android:background="@drawable/bg_btn_primary"
+                android:onClick="IngresoGast"
+                android:text="Registrar"
+                android:textAllCaps="false"
+                android:textColor="#FFFFFF"
+                android:textSize="16sp"
+                android:textStyle="bold"
+                app:backgroundTint="@null" />
+
+        </LinearLayout>
+
+        <!-- Sección Movimientos -->
+        <LinearLayout
+            android:id="@+id/linearLayout2"
             android:layout_width="match_parent"
-            android:layout_height="58dp"
-            android:backgroundTint="#AB702A"
-            android:fontFamily="sans-serif-smallcaps"
-            android:onClick="IngresoGast"
-            android:text="REGISTRAR"
-            android:textSize="24sp"
-            android:textStyle="bold" />
+            android:layout_height="wrap_content"
+            android:layout_marginTop="28dp"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/textView"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="10dp"
+                android:text="Movimientos"
+                android:textColor="#2C3E50"
+                android:textSize="18sp"
+                android:textStyle="bold" />
+
+            <androidx.cardview.widget.CardView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                app:cardBackgroundColor="#FFFFFF"
+                app:cardCornerRadius="18dp"
+                app:cardElevation="2dp">
+
+                <TextView
+                    android:id="@+id/movimientos"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:lineSpacingExtra="8dp"
+                    android:minHeight="160dp"
+                    android:padding="18dp"
+                    android:text="Netflix                          $99.00"
+                    android:textColor="#2C3E50"
+                    android:textSize="16sp" />
+            </androidx.cardview.widget.CardView>
+
+        </LinearLayout>
 
     </LinearLayout>
 
-    <LinearLayout
-        android:id="@+id/linearLayout2"
-        android:layout_width="390dp"
-        android:layout_height="349dp"
-        android:layout_marginTop="24dp"
-        android:layout_marginEnd="1dp"
-        android:orientation="vertical"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintTop_toBottomOf="@+id/linearLayout">
-
-        <TextView
-            android:id="@+id/textView"
-            android:layout_width="match_parent"
-            android:layout_height="30dp"
-            android:fontFamily="sans-serif-smallcaps"
-            android:text="Movimientos"
-            android:textAlignment="center"
-            android:textColor="#020202"
-            android:textSize="24sp"
-            android:textStyle="bold" />
-
-        <TextView
-            android:id="@+id/movimientos"
-            android:layout_width="match_parent"
-            android:layout_height="302dp"
-            android:text="Netflix                          $99.00"
-            android:textSize="24sp"
-            android:textStyle="italic" />
-
-    </LinearLayout>
-
-</androidx.constraintlayout.widget.ConstraintLayout>
+</ScrollView>

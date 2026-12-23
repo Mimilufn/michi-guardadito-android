@@ -260,4 +260,20 @@ public class SupabaseClient {
 
         client.newCall(request).enqueue(callback);
     }
+    public static void obtenerFechasConRecordatorios(String idUsuario, Callback callback) {
+        String jsonBody = "{"
+                + "\"p_id_usuario\":\"" + idUsuario + "\""
+                + "}";
+
+        RequestBody body = RequestBody.create(jsonBody, JSON);
+        Request request = new Request.Builder()
+                .url(SUPABASE_URL + "/rest/v1/rpc/obtener_fechas_recordatorios")
+                .addHeader("apikey", SUPABASE_KEY)
+                .addHeader("Authorization", "Bearer " + SUPABASE_KEY)
+                .addHeader("Content-Type", "application/json")
+                .post(body)
+                .build();
+
+        client.newCall(request).enqueue(callback);
+    }
 }

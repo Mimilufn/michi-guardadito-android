@@ -104,4 +104,8 @@ public class RegistrarActivity extends AppCompatActivity implements Response.Lis
             }
         });
     }
+
+    public void inicio(View view) {
+        finish();
+    }
 }
