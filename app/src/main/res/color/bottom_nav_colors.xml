@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Pestaña seleccionada (Azul Pizarra) -->
+    <item android:color="#364E5E" android:state_checked="true" />
+    <!-- Pestaña no seleccionada (Gris suave) -->
+    <item android:color="#8A949E" android:state_checked="false" />
+</selector>

@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="?attr/selectableItemBackground"
+    android:clickable="true"
+    android:focusable="true"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:paddingStart="16dp"
+    android:paddingTop="12dp"
+    android:paddingEnd="16dp"
+    android:paddingBottom="12dp">
+
+    <!-- Círculo con inicial o ícono de la categoría -->
+    <TextView
+        android:id="@+id/tvIconoCategoria"
+        android:layout_width="42dp"
+        android:layout_height="42dp"
+        android:background="@drawable/bg_circle_category"
+        android:gravity="center"
+        android:text="R"
+        android:textColor="#364E5E"
+        android:textSize="16sp"
+        android:textStyle="bold" />
+
+    <!-- Nombre de la categoría / motivo -->
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="14dp"
+        android:layout_weight="1"
+        android:orientation="vertical">
+
+        <TextView
+            android:id="@+id/tvMotivoGasto"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Alimentación"
+            android:textColor="#2C3E50"
+            android:textSize="15sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/tvSubtituloGasto"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:text="Gasto registrado"
+            android:textColor="#6B7A85"
+            android:textSize="12sp" />
+    </LinearLayout>
+
+    <!-- Monto alineado a la derecha -->
+    <TextView
+        android:id="@+id/tvMontoGasto"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="-$150.00"
+        android:textColor="#C06C5D"
+        android:textSize="15sp"
+        android:textStyle="bold" />
+
+</LinearLayout>
