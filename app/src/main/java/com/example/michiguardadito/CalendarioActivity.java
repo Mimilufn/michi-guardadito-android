@@ -5,6 +5,7 @@ import android.graphics.Color;
 import android.os.Bundle;
 import android.util.Log;
 import android.view.View;
+import android.view.animation.OvershootInterpolator;
 import android.widget.Toast;
 
 import androidx.activity.EdgeToEdge;
@@ -15,6 +16,7 @@ import androidx.core.view.WindowInsetsCompat;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
+import com.google.android.material.bottomnavigation.BottomNavigationView;
 import com.prolificinteractive.materialcalendarview.CalendarDay;
 import com.prolificinteractive.materialcalendarview.MaterialCalendarView;
 
@@ -51,9 +53,13 @@ public class CalendarioActivity extends AppCompatActivity {
         EdgeToEdge.enable(this);
         com.jakewharton.threetenabp.AndroidThreeTen.init(this);
         setContentView(R.layout.activity_calendario);
+
+        BottomNavigationView bottomNav = findViewById(R.id.bottomNavigation);
+
         ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main), (v, insets) -> {
             Insets systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
-            v.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom);
+            v.setPadding(systemBars.left, systemBars.top, systemBars.right, 0);
+            bottomNav.setPadding(0, 0, 0, systemBars.bottom);
             return insets;
         });
 
@@ -67,7 +73,6 @@ public class CalendarioActivity extends AppCompatActivity {
         eventAdapter = new EventAdapter(new ArrayList<>());
         recyclerView.setAdapter(eventAdapter);
         calendario.setSelectionColor(Color.parseColor("#364E5E"));
-        calendario.setSelectionColor(Color.parseColor("#364E5E"));
 
         // Fecha inicial = hoy
         Calendar hoy = Calendar.getInstance();
@@ -79,14 +84,69 @@ public class CalendarioActivity extends AppCompatActivity {
         calendario.setSelectedDate(fechaSeleccionadaDay);
         selectedDate = anio + "-" + mes + "-" + dia;
 
+        cargarTodosLosPuntitos();
         actualizarEventos();
 
         // Al tocar cualquier día en el MaterialCalendarView
         calendario.setOnDateChangedListener((widget, date, selected) -> {
             fechaSeleccionadaDay = date;
             selectedDate = date.getYear() + "-" + date.getMonth() + "-" + date.getDay();
+
+            recyclerView.setAlpha(0f);
             actualizarEventos();
+            recyclerView.animate().alpha(1f).setDuration(220).start();
         });
+
+        bottomNav.setSelectedItemId(R.id.nav_calendario);
+        bottomNav.setOnItemSelectedListener(item -> {
+            int id = item.getItemId();
+            if (id == R.id.nav_calendario) {
+                return true; // Ya estamos aquí
+            } else if (id == R.id.nav_inicio) {
+                Intent i = new Intent(CalendarioActivity.this, MenuActivity.class);
+                i.putExtra("Usuario", usu);
+                startActivity(i);
+                overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out);
+                finish();
+                return true;
+            } else if (id == R.id.nav_gastos) {
+                Intent i = new Intent(CalendarioActivity.this, GastoActivity.class);
+                i.putExtra("Usuario", usu);
+                startActivity(i);
+                overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out);
+                finish();
+                return true;
+            } else if (id == R.id.nav_presupuesto) {
+                Intent i = new Intent(CalendarioActivity.this, PresupuestoActivity.class);
+                i.putExtra("Usuario", usu);
+                startActivity(i);
+                overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out);
+                finish();
+                return true;
+            } else if (id == R.id.nav_ahorros) {
+                Intent i = new Intent(CalendarioActivity.this, AhorroActivity.class);
+                i.putExtra("Usuario", usu);
+                startActivity(i);
+                overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out);
+                finish();
+                return true;
+            }
+            return false;
+        });
+
+        // Micro-animación: rebote suave del botón flotante (+)
+        View fab = findViewById(R.id.fabNuevoRecordatorio);
+        if (fab != null) {
+            fab.setScaleX(0f);
+            fab.setScaleY(0f);
+            fab.animate()
+                    .scaleX(1f)
+                    .scaleY(1f)
+                    .setStartDelay(200)
+                    .setDuration(300)
+                    .setInterpolator(new OvershootInterpolator())
+                    .start();
+        }
     }
 
     public void IngresarRec(View view) {
@@ -94,12 +154,14 @@ public class CalendarioActivity extends AppCompatActivity {
         ingr.putExtra("Usuario", usu);
         ingr.putExtra("fechaSeleccionada", selectedDate);
         startActivityForResult(ingr, 1);
+        overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out);
     }
 
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
         if (requestCode == 1 && resultCode == RESULT_OK) {
+            cargarTodosLosPuntitos();
             actualizarEventos();
         }
     }
@@ -171,8 +233,10 @@ public class CalendarioActivity extends AppCompatActivity {
         Intent regr = new Intent(this, MenuActivity.class);
         regr.putExtra("Usuario", usu);
         startActivity(regr);
+        overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out);
         finish();
     }
+
     private void cargarTodosLosPuntitos() {
         if (usu == null || usu.isEmpty()) return;
 

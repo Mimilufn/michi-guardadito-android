@@ -3,6 +3,7 @@ package com.example.michiguardadito;
 import android.content.Intent;
 import android.os.Bundle;
 import android.view.View;
+import android.view.animation.DecelerateInterpolator;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.Toast;
@@ -32,26 +33,25 @@ public class MainActivity extends AppCompatActivity {
         reg = findViewById(R.id.registerButton);
         salir = findViewById(R.id.salir);
 
-        salir.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                salirr();
-            }
-        });
+        // Micro-animación: entrada suave del formulario
+        View[] vistas = {us, con, ingr, reg, salir};
+        for (int i = 0; i < vistas.length; i++) {
+            View v = vistas[i];
+            if (v == null) continue;
+            v.setAlpha(0f);
+            v.setTranslationY(30f);
+            v.animate()
+                    .alpha(1f)
+                    .translationY(0f)
+                    .setDuration(350)
+                    .setStartDelay(i * 60L)
+                    .setInterpolator(new DecelerateInterpolator())
+                    .start();
+        }
 
-        ingr.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                ingresar();
-            }
-        });
-
-        reg.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                registrar();
-            }
-        });
+        salir.setOnClickListener(v -> salirr());
+        ingr.setOnClickListener(v -> ingresar());
+        reg.setOnClickListener(v -> registrar());
     }
 
     public void limpiarcajas() {
@@ -68,12 +68,18 @@ public class MainActivity extends AppCompatActivity {
             return;
         }
 
+        // Evitar dobles clics y mostrar estado de carga
+        ingr.setEnabled(false);
+        ingr.setText("Ingresando...");
+
         SupabaseClient.login(usuarioInput, passInput, new Callback() {
             @Override
             public void onFailure(Call call, IOException e) {
-                runOnUiThread(() ->
-                        Toast.makeText(MainActivity.this, "Error de conexión: " + e.getMessage(), Toast.LENGTH_LONG).show()
-                );
+                runOnUiThread(() -> {
+                    ingr.setEnabled(true);
+                    ingr.setText("Iniciar sesión");
+                    Toast.makeText(MainActivity.this, "Error de conexión: " + e.getMessage(), Toast.LENGTH_LONG).show();
+                });
             }
 
             @Override
@@ -81,12 +87,17 @@ public class MainActivity extends AppCompatActivity {
                 String respuestaBody = response.body() != null ? response.body().string() : "";
 
                 runOnUiThread(() -> {
+                    ingr.setEnabled(true);
+                    ingr.setText("Iniciar sesión");
+
                     if (response.isSuccessful() && !respuestaBody.equals("[]") && !respuestaBody.isEmpty()) {
                         Toast.makeText(MainActivity.this, "Bienvenido", Toast.LENGTH_SHORT).show();
                         Intent intent = new Intent(MainActivity.this, MenuActivity.class);
                         intent.putExtra("Usuario", usuarioInput);
                         limpiarcajas();
                         startActivity(intent);
+                        overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out);
+                        finish();
                     } else {
                         Toast.makeText(MainActivity.this, "Usuario o contraseña incorrectos", Toast.LENGTH_SHORT).show();
                     }
@@ -98,6 +109,7 @@ public class MainActivity extends AppCompatActivity {
     public void registrar() {
         Intent intent = new Intent(MainActivity.this, RegistrarActivity.class);
         startActivity(intent);
+        overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out);
     }
 
     public void salirr() {

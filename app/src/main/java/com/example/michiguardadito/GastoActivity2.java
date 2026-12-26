@@ -2,11 +2,13 @@ package com.example.michiguardadito;
 
 import android.content.Intent;
 import android.os.Bundle;
-import android.text.method.ScrollingMovementMethod;
 import android.util.Log;
 import android.view.View;
+import android.view.animation.DecelerateInterpolator;
 import android.widget.ArrayAdapter;
+import android.widget.Button;
 import android.widget.EditText;
+import android.widget.ProgressBar;
 import android.widget.Spinner;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -16,30 +18,41 @@ import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
+import androidx.recyclerview.widget.LinearLayoutManager;
+import androidx.recyclerview.widget.RecyclerView;
 
 import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
 import java.io.IOException;
-import java.util.Locale;
+import java.util.ArrayList;
+import java.util.List;
 
 import okhttp3.Call;
 import okhttp3.Callback;
 import okhttp3.Response;
 
 public class GastoActivity2 extends AppCompatActivity {
-    Spinner sp;
     public static final String EXTRA_MESSAGE = "Usuario";
-    TextView movimientos;
+
+    Spinner sp;
     EditText cantAho;
+    Button btnRegistrar;
     String usuario;
+
+    RecyclerView rvMovimientos;
+    GastoAdapter gastoAdapter;
+    ProgressBar pbCargando;
+    View layoutEstadoVacio;
+    TextView tvMensajeVacio;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
         setContentView(R.layout.activity_gasto2);
+
         ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main), (v, insets) -> {
             Insets systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
             v.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom);
@@ -49,28 +62,54 @@ public class GastoActivity2 extends AppCompatActivity {
         Intent intent = getIntent();
         usuario = intent.getStringExtra(MainActivity.EXTRA_MESSAGE);
 
-        movimientos = findViewById(R.id.movimientos);
-        movimientos.setMovementMethod(new ScrollingMovementMethod());
+        rvMovimientos = findViewById(R.id.rvMovimientos);
+        pbCargando = findViewById(R.id.pbCargandoGastos);
+        layoutEstadoVacio = findViewById(R.id.layoutEstadoVacioGastos);
+        tvMensajeVacio = findViewById(R.id.tvMensajeVacio);
+        btnRegistrar = findViewById(R.id.ahorro);
+
+        rvMovimientos.setLayoutManager(new LinearLayoutManager(this));
+        gastoAdapter = new GastoAdapter(new ArrayList<>());
+        rvMovimientos.setAdapter(gastoAdapter);
 
         cantAho = findViewById(R.id.Cantahorro);
         sp = findViewById(R.id.spinner);
-        String[] opcGasto = {"Selccione una categoria", "Renta", "Reparaciones", "Transporte", "Alimentación", "Deudas", "Servicios", "Salud",
-                "Cuidado Personal", "Entretenimiento", "Educación", "Extras"};
+        String[] opcGasto = {
+                "Seleccione una categoría", "Renta", "Reparaciones", "Transporte",
+                "Alimentación", "Deudas", "Servicios", "Salud",
+                "Cuidado Personal", "Entretenimiento", "Educación", "Extras"
+        };
 
         ArrayAdapter<String> lista = new ArrayAdapter<>(this, R.layout.item_spinner_michi, opcGasto);
         lista.setDropDownViewResource(R.layout.item_spinner_dropdown_michi);
         sp.setAdapter(lista);
 
+        // Micro-animación: entrada suave y escalonada de las secciones
+        animarEntrada(findViewById(R.id.linearLayout), 0L);
+        animarEntrada(findViewById(R.id.linearLayout2), 100L);
 
         cargarMovimientosGasto();
+    }
+
+    private void animarEntrada(View vista, long delayMs) {
+        if (vista == null) return;
+        vista.setAlpha(0f);
+        vista.setTranslationY(28f);
+        vista.animate()
+                .alpha(1f)
+                .translationY(0f)
+                .setDuration(320)
+                .setStartDelay(delayMs)
+                .setInterpolator(new DecelerateInterpolator())
+                .start();
     }
 
     public void IngresoGast(View view) {
         String cantidadStr = cantAho.getText().toString().trim();
         String motivo = sp.getSelectedItem().toString();
 
-        if (cantidadStr.isEmpty() || motivo.isEmpty()) {
-            Toast.makeText(this, "Faltan datos", Toast.LENGTH_SHORT).show();
+        if (cantidadStr.isEmpty() || sp.getSelectedItemPosition() == 0) {
+            Toast.makeText(this, "Ingresa una cantidad y selecciona una categoría", Toast.LENGTH_SHORT).show();
             return;
         }
 
@@ -86,12 +125,19 @@ public class GastoActivity2 extends AppCompatActivity {
             return;
         }
 
+        // Evitar dobles clics y dar feedback inmediato
+        if (btnRegistrar != null) {
+            btnRegistrar.setEnabled(false);
+            btnRegistrar.setText("Registrando...");
+        }
+
         SupabaseClient.registrarGasto(usuario, motivo, cantidad, new Callback() {
             @Override
             public void onFailure(Call call, IOException e) {
-                runOnUiThread(() ->
-                        Toast.makeText(GastoActivity2.this, "Error de conexión", Toast.LENGTH_SHORT).show()
-                );
+                runOnUiThread(() -> {
+                    restaurarBoton();
+                    Toast.makeText(GastoActivity2.this, "Error de conexión", Toast.LENGTH_SHORT).show();
+                });
             }
 
             @Override
@@ -99,11 +145,13 @@ public class GastoActivity2 extends AppCompatActivity {
                 String respuestaBody = response.body() != null ? response.body().string().trim() : "";
 
                 runOnUiThread(() -> {
+                    restaurarBoton();
                     if (response.isSuccessful() && respuestaBody.equals("true")) {
                         Toast.makeText(GastoActivity2.this, "¡Gasto Registrado!", Toast.LENGTH_SHORT).show();
                         Intent intent = new Intent(GastoActivity2.this, GastoActivity.class);
                         intent.putExtra("Usuario", usuario);
                         startActivity(intent);
+                        overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out);
                         finish();
                     } else {
                         Log.e("GastoActivity2", "Error " + response.code() + ": " + respuestaBody);
@@ -114,29 +162,43 @@ public class GastoActivity2 extends AppCompatActivity {
         });
     }
 
+    private void restaurarBoton() {
+        if (btnRegistrar != null) {
+            btnRegistrar.setEnabled(true);
+            btnRegistrar.setText("Registrar");
+        }
+    }
+
     public void regresar(View view) {
         Intent intent = new Intent(this, GastoActivity.class);
         intent.putExtra("Usuario", usuario);
         startActivity(intent);
+        overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out);
         finish();
     }
 
     private void cargarMovimientosGasto() {
         if (usuario == null || usuario.isEmpty()) {
-            if (movimientos != null) movimientos.setText("No se puede cargar movimientos");
+            pbCargando.setVisibility(View.GONE);
+            rvMovimientos.setVisibility(View.GONE);
+            layoutEstadoVacio.setVisibility(View.VISIBLE);
+            tvMensajeVacio.setText("No se puede cargar movimientos.");
             return;
         }
 
-        if (movimientos != null) movimientos.setText("Cargando movimientos...");
+        pbCargando.setVisibility(View.VISIBLE);
+        rvMovimientos.setVisibility(View.GONE);
+        layoutEstadoVacio.setVisibility(View.GONE);
 
         SupabaseClient.obtenerListaGastos(usuario, new Callback() {
             @Override
             public void onFailure(Call call, IOException e) {
                 runOnUiThread(() -> {
                     Log.e("CargarMovimientos", "Error de red: " + e.getMessage());
-                    if (movimientos != null) {
-                        movimientos.setText("Error de red o conexión al cargar movimientos.");
-                    }
+                    pbCargando.setVisibility(View.GONE);
+                    rvMovimientos.setVisibility(View.GONE);
+                    layoutEstadoVacio.setVisibility(View.VISIBLE);
+                    tvMensajeVacio.setText("Error de red o conexión al cargar movimientos.");
                 });
             }
 
@@ -145,31 +207,39 @@ public class GastoActivity2 extends AppCompatActivity {
                 String respuestaBody = response.body() != null ? response.body().string().trim() : "";
 
                 runOnUiThread(() -> {
+                    pbCargando.setVisibility(View.GONE);
                     if (response.isSuccessful()) {
                         try {
                             JSONArray datosArray = new JSONArray(respuestaBody);
                             if (datosArray.length() > 0) {
-                                StringBuilder sb = new StringBuilder();
+                                List<Gasto> listaGastos = new ArrayList<>();
                                 for (int i = 0; i < datosArray.length(); i++) {
                                     JSONObject movimientoJson = datosArray.getJSONObject(i);
-                                    String motivo = movimientoJson.optString("motivo", "Motivo desc.");
+                                    String motivo = movimientoJson.optString("motivo", "Gasto");
                                     double cantidad = movimientoJson.optDouble("cantidad", 0.0);
-                                    sb.append(motivo)
-                                            .append(": $")
-                                            .append(String.format(Locale.US, "%.2f", cantidad))
-                                            .append("\n\n");
+                                    listaGastos.add(new Gasto(motivo, cantidad));
                                 }
-                                movimientos.setText(sb.toString());
+                                gastoAdapter.actualizarLista(listaGastos);
+                                rvMovimientos.setAlpha(0f);
+                                rvMovimientos.setVisibility(View.VISIBLE);
+                                rvMovimientos.animate().alpha(1f).setDuration(250).start();
+                                layoutEstadoVacio.setVisibility(View.GONE);
                             } else {
-                                movimientos.setText("No hay movimientos de gasto registrados.");
+                                rvMovimientos.setVisibility(View.GONE);
+                                layoutEstadoVacio.setVisibility(View.VISIBLE);
+                                tvMensajeVacio.setText("Aún no hay gastos registrados.");
                             }
                         } catch (JSONException e) {
                             Log.e("CargarMovimientos", "Error de parseo JSON: " + e.getMessage());
-                            movimientos.setText("Error al procesar los datos de movimientos.");
+                            rvMovimientos.setVisibility(View.GONE);
+                            layoutEstadoVacio.setVisibility(View.VISIBLE);
+                            tvMensajeVacio.setText("Error al procesar los datos de movimientos.");
                         }
                     } else {
                         Log.e("CargarMovimientos", "Error " + response.code() + ": " + respuestaBody);
-                        movimientos.setText("Error al cargar: " + response.code());
+                        rvMovimientos.setVisibility(View.GONE);
+                        layoutEstadoVacio.setVisibility(View.VISIBLE);
+                        tvMensajeVacio.setText("Error al cargar: " + response.code());
                     }
                 });
             }

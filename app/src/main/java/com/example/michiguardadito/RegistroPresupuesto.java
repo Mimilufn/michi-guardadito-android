@@ -5,6 +5,7 @@ import android.content.Intent;
 import android.os.Bundle;
 import android.util.Log;
 import android.view.View;
+import android.view.animation.DecelerateInterpolator;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.TextView;
@@ -40,6 +41,7 @@ public class RegistroPresupuesto extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
         setContentView(R.layout.activity_registro_presupuesto);
+
         ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main), (v, insets) -> {
             Insets systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
             v.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom);
@@ -54,15 +56,34 @@ public class RegistroPresupuesto extends AppCompatActivity {
         mostr = findViewById(R.id.textViewpres);
         agreg = findViewById(R.id.btnAgregar);
 
+        // Micro-animación: entrada suave y escalonada
+        animarEntrada(presupuesto, 0L);
+        animarEntrada(agreg, 70L);
+        animarEntrada(mostr, 140L);
+
         cargarPresupuestos();
 
         agreg.setOnClickListener(v -> regisPresupuesto());
+    }
+
+    private void animarEntrada(View vista, long delayMs) {
+        if (vista == null) return;
+        vista.setAlpha(0f);
+        vista.setTranslationY(24f);
+        vista.animate()
+                .alpha(1f)
+                .translationY(0f)
+                .setDuration(320)
+                .setStartDelay(delayMs)
+                .setInterpolator(new DecelerateInterpolator())
+                .start();
     }
 
     public void regresarP(View view) {
         Intent regr = new Intent(this, PresupuestoActivity.class);
         regr.putExtra("Usuario", us);
         startActivity(regr);
+        overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out);
         finish();
     }
 
@@ -86,12 +107,16 @@ public class RegistroPresupuesto extends AppCompatActivity {
             return;
         }
 
+        agreg.setEnabled(false);
+        agreg.setText("Registrando...");
+
         SupabaseClient.registrarPresupuesto(us, cantidad, new Callback() {
             @Override
             public void onFailure(Call call, IOException e) {
-                runOnUiThread(() ->
-                        Toast.makeText(RegistroPresupuesto.this, "Error de conexión", Toast.LENGTH_SHORT).show()
-                );
+                runOnUiThread(() -> {
+                    restaurarBoton();
+                    Toast.makeText(RegistroPresupuesto.this, "Error de conexión", Toast.LENGTH_SHORT).show();
+                });
             }
 
             @Override
@@ -99,6 +124,7 @@ public class RegistroPresupuesto extends AppCompatActivity {
                 String respuestaBody = response.body() != null ? response.body().string().trim() : "";
 
                 runOnUiThread(() -> {
+                    restaurarBoton();
                     if (response.isSuccessful() && respuestaBody.equals("true")) {
                         Toast.makeText(RegistroPresupuesto.this, "¡Presupuesto registrado!", Toast.LENGTH_SHORT).show();
                         presupuesto.setText("");
@@ -110,6 +136,13 @@ public class RegistroPresupuesto extends AppCompatActivity {
                 });
             }
         });
+    }
+
+    private void restaurarBoton() {
+        if (agreg != null) {
+            agreg.setEnabled(true);
+            agreg.setText("Registrar");
+        }
     }
 
     private void cargarPresupuestos() {
@@ -141,9 +174,11 @@ public class RegistroPresupuesto extends AppCompatActivity {
                                         .append("\n");
                             }
 
+                            mostr.setAlpha(0f);
                             mostr.setText(listaPresupuestos.length() > 0
                                     ? listaPresupuestos.toString()
                                     : "No hay presupuestos registrados.");
+                            mostr.animate().alpha(1f).setDuration(250).start();
                         } catch (JSONException e) {
                             Log.e("RegistroPresupuesto", "Error al parsear JSON: " + e.getMessage());
                         }

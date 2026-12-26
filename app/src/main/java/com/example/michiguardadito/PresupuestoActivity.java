@@ -1,10 +1,13 @@
 package com.example.michiguardadito;
 
+import android.animation.ValueAnimator;
 import android.annotation.SuppressLint;
 import android.content.Intent;
+import android.graphics.Color;
 import android.os.Bundle;
 import android.util.Log;
 import android.view.View;
+import android.view.animation.DecelerateInterpolator;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -19,6 +22,7 @@ import com.github.mikephil.charting.data.PieData;
 import com.github.mikephil.charting.data.PieDataSet;
 import com.github.mikephil.charting.data.PieEntry;
 import com.github.mikephil.charting.utils.ColorTemplate;
+import com.google.android.material.bottomnavigation.BottomNavigationView;
 
 import org.json.JSONArray;
 import org.json.JSONException;
@@ -45,11 +49,6 @@ public class PresupuestoActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
         setContentView(R.layout.activity_presupuesto);
-        ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main), (v, insets) -> {
-            Insets systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
-            v.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom);
-            return insets;
-        });
 
         Intent intent = getIntent();
         usuario = intent.getStringExtra(MenuActivity.EXTRA_MESSAGE);
@@ -59,13 +58,75 @@ public class PresupuestoActivity extends AppCompatActivity {
         presupuesto = findViewById(R.id.totalPresp);
         pieChart = findViewById(R.id.pieChart);
 
+        // Estilo visual consistente para la gráfica de dona
         pieChart.setUsePercentValues(true);
         pieChart.getDescription().setEnabled(false);
-        pieChart.setDrawHoleEnabled(false);
-        pieChart.setEntryLabelColor(android.graphics.Color.BLACK);
+        pieChart.setDrawHoleEnabled(true);
+        pieChart.setHoleRadius(55f);
+        pieChart.setTransparentCircleRadius(60f);
+        pieChart.setHoleColor(Color.WHITE);
+        pieChart.setEntryLabelColor(Color.BLACK);
         pieChart.setNoDataText("No hay datos de presupuesto para mostrar.");
+        pieChart.setNoDataTextColor(Color.parseColor("#6B7A85"));
+
+        BottomNavigationView bottomNav = findViewById(R.id.bottomNavigation);
+
+        ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main), (v, insets) -> {
+            Insets systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
+            v.setPadding(systemBars.left, systemBars.top, systemBars.right, 0);
+            bottomNav.setPadding(0, 0, 0, systemBars.bottom);
+            return insets;
+        });
+
+        bottomNav.setSelectedItemId(R.id.nav_presupuesto);
+        bottomNav.setOnItemSelectedListener(item -> {
+            int id = item.getItemId();
+            if (id == R.id.nav_presupuesto) {
+                return true; // Ya estamos aquí
+            } else if (id == R.id.nav_inicio) {
+                Intent i = new Intent(PresupuestoActivity.this, MenuActivity.class);
+                i.putExtra("Usuario", usuario);
+                startActivity(i);
+                overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out);
+                finish();
+                return true;
+            } else if (id == R.id.nav_gastos) {
+                Intent i = new Intent(PresupuestoActivity.this, GastoActivity.class);
+                i.putExtra("Usuario", usuario);
+                startActivity(i);
+                overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out);
+                finish();
+                return true;
+            } else if (id == R.id.nav_calendario) {
+                Intent i = new Intent(PresupuestoActivity.this, CalendarioActivity.class);
+                i.putExtra("Usuario", usuario);
+                startActivity(i);
+                overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out);
+                finish();
+                return true;
+            } else if (id == R.id.nav_ahorros) {
+                Intent i = new Intent(PresupuestoActivity.this, AhorroActivity.class);
+                i.putExtra("Usuario", usuario);
+                startActivity(i);
+                overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out);
+                finish();
+                return true;
+            }
+            return false;
+        });
 
         mostrarTotales();
+        // Micro-animación: rebote suave del botón flotante (+)
+        View fab = findViewById(R.id.fabIngresarPresupuesto);
+        fab.setScaleX(0f);
+        fab.setScaleY(0f);
+        fab.animate()
+                .scaleX(1f)
+                .scaleY(1f)
+                .setStartDelay(200)
+                .setDuration(300)
+                .setInterpolator(new android.view.animation.OvershootInterpolator())
+                .start();
     }
 
     @Override
@@ -78,13 +139,27 @@ public class PresupuestoActivity extends AppCompatActivity {
         Intent siguiente = new Intent(this, RegistroPresupuesto.class);
         siguiente.putExtra("Usuario", usuario);
         startActivity(siguiente);
+        overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out);
     }
 
     public void regresar(View view) {
         Intent regresarIntent = new Intent(this, MenuActivity.class);
         regresarIntent.putExtra("Usuario", usuario);
         startActivity(regresarIntent);
+        overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out);
         finish();
+    }
+
+    // Micro-animación: conteo progresivo de montos
+    private void animarMonto(TextView textView, double montoFinal) {
+        ValueAnimator animator = ValueAnimator.ofFloat(0f, (float) montoFinal);
+        animator.setDuration(600);
+        animator.setInterpolator(new DecelerateInterpolator());
+        animator.addUpdateListener(animation -> {
+            float valor = (float) animation.getAnimatedValue();
+            textView.setText(String.format(Locale.US, "$%.2f", valor));
+        });
+        animator.start();
     }
 
     private void mostrarTotales() {
@@ -114,9 +189,10 @@ public class PresupuestoActivity extends AppCompatActivity {
                                 double totalPres = fila.optDouble("total_presupuesto", 0.0);
                                 double restante = totalPres - totalGasto;
 
-                                ahorro.setText(String.format(Locale.US, "$%.2f", totalAhorro));
-                                gasto.setText(String.format(Locale.US, "$%.2f", totalGasto));
-                                presupuesto.setText(String.format(Locale.US, "$%.2f", restante));
+                                // Números con conteo animado
+                                animarMonto(ahorro, totalAhorro);
+                                animarMonto(gasto, totalGasto);
+                                animarMonto(presupuesto, restante);
 
                                 List<PieEntry> entries = new ArrayList<>();
                                 if (totalAhorro > 0) entries.add(new PieEntry((float) totalAhorro, "Ahorro"));
@@ -130,6 +206,7 @@ public class PresupuestoActivity extends AppCompatActivity {
 
                                     PieData data = new PieData(dataSet);
                                     pieChart.setData(data);
+                                    pieChart.animateY(700);
                                 } else {
                                     pieChart.clear();
                                 }

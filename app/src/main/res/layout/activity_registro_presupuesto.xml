@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<ScrollView
+<androidx.core.widget.NestedScrollView
     xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
@@ -20,42 +20,90 @@
         android:paddingEnd="24dp"
         android:paddingBottom="28dp">
 
-        <!-- Título -->
-        <TextView
-            android:id="@+id/textView10"
-            android:layout_width="wrap_content"
+        <!-- Encabezado limpio: ícono flecha + Título -->
+        <LinearLayout
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="Ingresar presupuesto"
-            android:textColor="#2C3E50"
-            android:textSize="28sp"
-            android:textStyle="bold" />
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
 
-        <!-- Etiqueta del monto -->
-        <TextView
+            <ImageButton
+                android:id="@+id/button5"
+                android:layout_width="42dp"
+                android:layout_height="42dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="Regresar"
+                android:onClick="regresarP"
+                android:padding="8dp"
+                android:src="@drawable/abc_ic_ab_back_material"
+                app:tint="#2C3E50" />
+
+            <TextView
+                android:id="@+id/textView10"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="8dp"
+                android:layout_weight="1"
+                android:text="Ingresar presupuesto"
+                android:textColor="#2C3E50"
+                android:textSize="26sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <!-- Tarjeta del formulario -->
+        <androidx.cardview.widget.CardView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="24dp"
-            android:layout_marginBottom="8dp"
-            android:text="Monto del presupuesto"
-            android:textColor="#2C3E50"
-            android:textSize="14sp"
-            android:textStyle="bold" />
+            app:cardBackgroundColor="#FFFFFF"
+            app:cardCornerRadius="20dp"
+            app:cardElevation="2dp">
 
-        <!-- Campo monto grande estilo prototipo -->
-        <EditText
-            android:id="@+id/editTextP"
-            android:layout_width="match_parent"
-            android:layout_height="64dp"
-            android:background="@drawable/bg_input_michi"
-            android:ems="10"
-            android:hint="$0.00  Ingrese el monto"
-            android:inputType="numberDecimal"
-            android:paddingStart="18dp"
-            android:paddingEnd="18dp"
-            android:textColor="#2C3E50"
-            android:textColorHint="#8A949E"
-            android:textSize="22sp"
-            android:textStyle="bold" />
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="20dp">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="8dp"
+                    android:text="Monto del presupuesto"
+                    android:textColor="#2C3E50"
+                    android:textSize="14sp"
+                    android:textStyle="bold" />
+
+                <EditText
+                    android:id="@+id/editTextP"
+                    android:layout_width="match_parent"
+                    android:layout_height="64dp"
+                    android:background="@drawable/bg_input_michi"
+                    android:ems="10"
+                    android:hint="$0.00  Ingrese el monto"
+                    android:inputType="numberDecimal"
+                    android:paddingStart="18dp"
+                    android:paddingEnd="18dp"
+                    android:textColor="#2C3E50"
+                    android:textColorHint="#8A949E"
+                    android:textSize="22sp"
+                    android:textStyle="bold" />
+
+                <!-- Botón principal Agregar -->
+                <Button
+                    android:id="@+id/btnAgregar"
+                    android:layout_width="match_parent"
+                    android:layout_height="52dp"
+                    android:layout_marginTop="20dp"
+                    android:background="@drawable/bg_btn_primary"
+                    android:text="Agregar"
+                    android:textAllCaps="false"
+                    android:textColor="#FFFFFF"
+                    android:textSize="16sp"
+                    android:textStyle="bold"
+                    app:backgroundTint="@null" />
+            </LinearLayout>
+        </androidx.cardview.widget.CardView>
 
         <!-- Sección Historial de presupuestos -->
         <TextView
@@ -81,48 +129,13 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:lineSpacingExtra="8dp"
-                android:minHeight="180dp"
+                android:minHeight="160dp"
                 android:padding="18dp"
                 android:text="$"
                 android:textColor="#2C3E50"
                 android:textSize="18sp" />
         </androidx.cardview.widget.CardView>
 
-        <!-- Espacio flexible para empujar los botones abajo -->
-        <Space
-            android:layout_width="match_parent"
-            android:layout_height="0dp"
-            android:layout_weight="1"
-            android:minHeight="28dp" />
-
-        <!-- Botón principal Agregar -->
-        <Button
-            android:id="@+id/btnAgregar"
-            android:layout_width="match_parent"
-            android:layout_height="52dp"
-            android:background="@drawable/bg_btn_primary"
-            android:text="Agregar"
-            android:textAllCaps="false"
-            android:textColor="#FFFFFF"
-            android:textSize="16sp"
-            android:textStyle="bold"
-            app:backgroundTint="@null" />
-
-        <!-- Botón secundario Regresar -->
-        <Button
-            android:id="@+id/button5"
-            android:layout_width="match_parent"
-            android:layout_height="48dp"
-            android:layout_marginTop="12dp"
-            android:background="@drawable/bg_btn_outline"
-            android:onClick="regresarP"
-            android:text="Regresar"
-            android:textAllCaps="false"
-            android:textColor="#364E5E"
-            android:textSize="15sp"
-            android:textStyle="bold"
-            app:backgroundTint="@null" />
-
     </LinearLayout>
 
-</ScrollView>
+</androidx.core.widget.NestedScrollView>

@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<ScrollView
+<androidx.constraintlayout.widget.ConstraintLayout
     xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
@@ -7,195 +7,199 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="#F4F3EB"
-    android:fillViewport="true"
-    android:scrollbars="none"
     tools:context=".AhorroActivity">
 
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:gravity="center_horizontal"
-        android:orientation="vertical"
-        android:paddingStart="24dp"
-        android:paddingTop="32dp"
-        android:paddingEnd="24dp"
-        android:paddingBottom="28dp">
+    <ScrollView
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:fillViewport="true"
+        android:scrollbars="none"
+        app:layout_constraintBottom_toTopOf="@id/bottomNavigation"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent">
 
-        <!-- Encabezado: Regresar + Título -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:gravity="center_vertical"
-            android:orientation="horizontal">
+            android:gravity="center_horizontal"
+            android:orientation="vertical"
+            android:paddingStart="24dp"
+            android:paddingTop="32dp"
+            android:paddingEnd="24dp"
+            android:paddingBottom="28dp">
 
-            <Button
-                android:id="@+id/reg"
-                android:layout_width="wrap_content"
-                android:layout_height="44dp"
-                android:background="@drawable/bg_btn_outline"
-                android:onClick="regresar"
-                android:paddingStart="16dp"
-                android:paddingEnd="16dp"
-                android:text="←  Regresar"
-                android:textAllCaps="false"
-                android:textColor="#364E5E"
-                android:textSize="14sp"
-                android:textStyle="bold"
-                app:backgroundTint="@null" />
-
+            <!-- Título limpio alineado a la izquierda -->
             <TextView
                 android:id="@+id/textView4"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="14dp"
-                android:layout_weight="1"
-                android:text="Mis Ahorros"
-                android:textColor="#2C3E50"
-                android:textSize="26sp"
-                android:textStyle="bold" />
-        </LinearLayout>
-
-        <!-- Imagen de la alcancía -->
-        <ImageButton
-            android:id="@+id/imageButton"
-            android:layout_width="170dp"
-            android:layout_height="170dp"
-            android:layout_marginTop="20dp"
-            android:background="@android:color/transparent"
-            android:contentDescription="Alcancía de ahorros"
-            android:scaleType="fitCenter"
-            android:src="@drawable/alcancia" />
-
-        <!-- Total ahorrado destacado -->
-        <TextView
-            android:id="@+id/textView5"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:text="Total ahorrado"
-            android:textColor="#6B7A85"
-            android:textSize="14sp"
-            android:textStyle="bold" />
-
-        <TextView
-            android:id="@+id/tot"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
-            android:text="$0000.00"
-            android:textAlignment="center"
-            android:textColor="#2C3E50"
-            android:textSize="36sp"
-            android:textStyle="bold" />
-
-        <!-- Tarjeta blanca con el formulario de ingreso de ahorros -->
-        <androidx.cardview.widget.CardView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="24dp"
-            app:cardBackgroundColor="#FFFFFF"
-            app:cardCornerRadius="20dp"
-            app:cardElevation="2dp">
-
-            <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:padding="20dp">
+                android:text="Mis Ahorros"
+                android:textColor="#2C3E50"
+                android:textSize="30sp"
+                android:textStyle="bold" />
 
-                <TextView
-                    android:id="@+id/textView6"
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:text="Administra tus metas y fondos"
+                android:textColor="#6B7A85"
+                android:textSize="14sp" />
+
+            <!-- Imagen de la alcancía con feedback táctil -->
+            <ImageButton
+                android:id="@+id/imageButton"
+                android:layout_width="160dp"
+                android:layout_height="160dp"
+                android:layout_marginTop="16dp"
+                android:background="@android:color/transparent"
+                android:contentDescription="Alcancía de ahorros"
+                android:foreground="?attr/selectableItemBackgroundBorderless"
+                android:scaleType="fitCenter"
+                android:src="@drawable/alcancia" />
+
+            <!-- Total ahorrado destacado -->
+            <TextView
+                android:id="@+id/textView5"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:text="Total ahorrado"
+                android:textColor="#6B7A85"
+                android:textSize="14sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/tot"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:text="$0000.00"
+                android:textAlignment="center"
+                android:textColor="#2C3E50"
+                android:textSize="36sp"
+                android:textStyle="bold" />
+
+            <!-- Tarjeta blanca con el formulario de ingreso de ahorros -->
+            <androidx.cardview.widget.CardView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="20dp"
+                app:cardBackgroundColor="#FFFFFF"
+                app:cardCornerRadius="20dp"
+                app:cardElevation="2dp">
+
+                <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginBottom="16dp"
-                    android:text="Ingreso de ahorros"
-                    android:textColor="#2C3E50"
-                    android:textSize="18sp"
-                    android:textStyle="bold" />
+                    android:orientation="vertical"
+                    android:padding="20dp">
 
-                <!-- Cantidad a ahorrar -->
-                <TextView
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginBottom="6dp"
-                    android:text="Cantidad"
-                    android:textColor="#2C3E50"
-                    android:textSize="14sp"
-                    android:textStyle="bold" />
+                    <TextView
+                        android:id="@+id/textView6"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginBottom="16dp"
+                        android:text="Ingreso de ahorros"
+                        android:textColor="#2C3E50"
+                        android:textSize="18sp"
+                        android:textStyle="bold" />
 
-                <EditText
-                    android:id="@+id/Cantahorro"
-                    android:layout_width="match_parent"
-                    android:layout_height="54dp"
-                    android:background="@drawable/bg_input_michi"
-                    android:ems="10"
-                    android:hint="$0.00  Cantidad a ahorrar"
-                    android:inputType="numberDecimal"
-                    android:paddingStart="16dp"
-                    android:paddingEnd="16dp"
-                    android:textColor="#2C3E50"
-                    android:textColorHint="#8A949E"
-                    android:textSize="18sp"
-                    android:textStyle="bold" />
+                    <!-- Cantidad a ahorrar -->
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginBottom="6dp"
+                        android:text="Cantidad"
+                        android:textColor="#2C3E50"
+                        android:textSize="14sp"
+                        android:textStyle="bold" />
 
-                <!-- TextView auxiliar (mantenido para compatibilidad con Java) -->
-                <TextView
-                    android:id="@+id/textView7"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="6dp"
-                    android:textColor="#6B7A85"
-                    android:textSize="13sp" />
+                    <EditText
+                        android:id="@+id/Cantahorro"
+                        android:layout_width="match_parent"
+                        android:layout_height="54dp"
+                        android:background="@drawable/bg_input_michi"
+                        android:ems="10"
+                        android:hint="$0.00  Cantidad a ahorrar"
+                        android:inputType="numberDecimal"
+                        android:paddingStart="16dp"
+                        android:paddingEnd="16dp"
+                        android:textColor="#2C3E50"
+                        android:textColorHint="#8A949E"
+                        android:textSize="18sp"
+                        android:textStyle="bold" />
 
-                <!-- Motivo de ahorro -->
-                <TextView
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    android:layout_marginBottom="6dp"
-                    android:text="Motivo de ahorro"
-                    android:textColor="#2C3E50"
-                    android:textSize="14sp"
-                    android:textStyle="bold" />
+                    <!-- TextView auxiliar (mantenido para compatibilidad con Java) -->
+                    <TextView
+                        android:id="@+id/textView7"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="6dp"
+                        android:textColor="#6B7A85"
+                        android:textSize="13sp" />
 
-                <EditText
-                    android:id="@+id/MotivoA"
-                    android:layout_width="match_parent"
-                    android:layout_height="52dp"
-                    android:background="@drawable/bg_input_michi"
-                    android:ems="10"
-                    android:hint="Ej. Laptop, viaje, fondo de emergencia"
-                    android:inputType="text"
-                    android:paddingStart="16dp"
-                    android:paddingEnd="16dp"
-                    android:textColor="#2C3E50"
-                    android:textColorHint="#8A949E"
-                    android:textSize="15sp" />
+                    <!-- Motivo de ahorro -->
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:layout_marginBottom="6dp"
+                        android:text="Motivo de ahorro"
+                        android:textColor="#2C3E50"
+                        android:textSize="14sp"
+                        android:textStyle="bold" />
 
-                <!-- Botón principal Ahorrar -->
-                <Button
-                    android:id="@+id/ahorro"
-                    android:layout_width="match_parent"
-                    android:layout_height="52dp"
-                    android:layout_marginTop="22dp"
-                    android:background="@drawable/bg_btn_primary"
-                    android:onClick="Ahorro"
-                    android:text="+  Ahorrar"
-                    android:textAllCaps="false"
-                    android:textColor="#FFFFFF"
-                    android:textSize="16sp"
-                    android:textStyle="bold"
-                    app:backgroundTint="@null" />
+                    <EditText
+                        android:id="@+id/MotivoA"
+                        android:layout_width="match_parent"
+                        android:layout_height="52dp"
+                        android:background="@drawable/bg_input_michi"
+                        android:ems="10"
+                        android:hint="Ej. Laptop, viaje, fondo de emergencia"
+                        android:inputType="text"
+                        android:paddingStart="16dp"
+                        android:paddingEnd="16dp"
+                        android:textColor="#2C3E50"
+                        android:textColorHint="#8A949E"
+                        android:textSize="15sp" />
 
-            </LinearLayout>
-        </androidx.cardview.widget.CardView>
+                    <!-- Botón principal Ahorrar -->
+                    <Button
+                        android:id="@+id/ahorro"
+                        android:layout_width="match_parent"
+                        android:layout_height="52dp"
+                        android:layout_marginTop="22dp"
+                        android:background="@drawable/bg_btn_primary"
+                        android:onClick="Ahorro"
+                        android:text="+  Ahorrar"
+                        android:textAllCaps="false"
+                        android:textColor="#FFFFFF"
+                        android:textSize="16sp"
+                        android:textStyle="bold"
+                        app:backgroundTint="@null" />
 
-        <!-- Espacio flexible para distribuir en pantallas altas -->
-        <Space
-            android:layout_width="match_parent"
-            android:layout_height="0dp"
-            android:layout_weight="1" />
+                </LinearLayout>
+            </androidx.cardview.widget.CardView>
 
-    </LinearLayout>
+        </LinearLayout>
+    </ScrollView>
 
-</ScrollView>
+    <!-- Barra de navegación inferior fija -->
+    <com.google.android.material.bottomnavigation.BottomNavigationView
+        android:id="@+id/bottomNavigation"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:background="#FFFFFF"
+        app:elevation="8dp"
+        app:itemActiveIndicatorStyle="@style/MichiBottomNavIndicator"
+        app:itemIconTint="@color/bottom_nav_colors"
+        app:itemTextColor="@color/bottom_nav_colors"
+        app:labelVisibilityMode="labeled"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:menu="@menu/menu_bottom_nav" />
+
+</androidx.constraintlayout.widget.ConstraintLayout>

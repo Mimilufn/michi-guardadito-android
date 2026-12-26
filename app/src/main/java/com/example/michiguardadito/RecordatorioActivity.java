@@ -5,6 +5,8 @@ import android.content.Intent;
 import android.os.Bundle;
 import android.util.Log;
 import android.view.View;
+import android.view.animation.DecelerateInterpolator;
+import android.widget.Button;
 import android.widget.EditText;
 import android.widget.Toast;
 
@@ -27,12 +29,14 @@ public class RecordatorioActivity extends AppCompatActivity {
     String usu;
     public static final String EXTRA_MESSAGE = "Usuario";
     private EditText editTextFecha, editTextHora, editTextAsunto;
+    private Button btnGuardar;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
         setContentView(R.layout.activity_recordatorio);
+
         ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main), (v, insets) -> {
             Insets systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
             v.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom);
@@ -45,6 +49,7 @@ public class RecordatorioActivity extends AppCompatActivity {
         editTextFecha = findViewById(R.id.editTextDate);
         editTextHora = findViewById(R.id.editTextText2);
         editTextAsunto = findViewById(R.id.editTextText3);
+        btnGuardar = findViewById(R.id.button11);
 
         String fechaSeleccionada = getIntent().getStringExtra("fechaSeleccionada");
         if (fechaSeleccionada != null) {
@@ -52,6 +57,23 @@ public class RecordatorioActivity extends AppCompatActivity {
         }
 
         editTextHora.setOnClickListener(v -> showTimePickerDialog());
+
+        // Micro-animación: entrada suave de la tarjeta y el botón
+        animarEntrada(findViewById(R.id.cardFormularioRec), 0L);
+        animarEntrada(btnGuardar, 90L);
+    }
+
+    private void animarEntrada(View vista, long delayMs) {
+        if (vista == null) return;
+        vista.setAlpha(0f);
+        vista.setTranslationY(28f);
+        vista.animate()
+                .alpha(1f)
+                .translationY(0f)
+                .setDuration(320)
+                .setStartDelay(delayMs)
+                .setInterpolator(new DecelerateInterpolator())
+                .start();
     }
 
     private void showTimePickerDialog() {
@@ -76,12 +98,18 @@ public class RecordatorioActivity extends AppCompatActivity {
             return;
         }
 
+        if (btnGuardar != null) {
+            btnGuardar.setEnabled(false);
+            btnGuardar.setText("Guardando...");
+        }
+
         SupabaseClient.registrarRecordatorio(usu, fecha, hora, asunto, new Callback() {
             @Override
             public void onFailure(Call call, IOException e) {
-                runOnUiThread(() ->
-                        Toast.makeText(RecordatorioActivity.this, "Error de conexión", Toast.LENGTH_SHORT).show()
-                );
+                runOnUiThread(() -> {
+                    restaurarBoton();
+                    Toast.makeText(RecordatorioActivity.this, "Error de conexión", Toast.LENGTH_SHORT).show();
+                });
             }
 
             @Override
@@ -89,12 +117,14 @@ public class RecordatorioActivity extends AppCompatActivity {
                 String respuestaBody = response.body() != null ? response.body().string().trim() : "";
 
                 runOnUiThread(() -> {
+                    restaurarBoton();
                     if (response.isSuccessful() && respuestaBody.equals("true")) {
                         Toast.makeText(RecordatorioActivity.this, "¡Recordatorio guardado!", Toast.LENGTH_SHORT).show();
                         Intent intent = new Intent();
                         intent.putExtra("fecha", fecha);
                         setResult(RESULT_OK, intent);
                         finish();
+                        overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out);
                     } else {
                         Log.e("RecordatorioActivity", "Error " + response.code() + ": " + respuestaBody);
                         Toast.makeText(RecordatorioActivity.this, "Error al guardar: " + response.code(), Toast.LENGTH_LONG).show();
@@ -104,7 +134,15 @@ public class RecordatorioActivity extends AppCompatActivity {
         });
     }
 
+    private void restaurarBoton() {
+        if (btnGuardar != null) {
+            btnGuardar.setEnabled(true);
+            btnGuardar.setText("Guardar recordatorio");
+        }
+    }
+
     public void regresarC(View view) {
         finish();
+        overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out);
     }
 }

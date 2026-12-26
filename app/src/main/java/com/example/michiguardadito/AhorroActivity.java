@@ -1,12 +1,15 @@
 package com.example.michiguardadito;
 
+import android.animation.ValueAnimator;
 import android.annotation.SuppressLint;
 import android.content.Intent;
 import android.os.Bundle;
 import android.util.Log;
 import android.view.View;
+import android.view.animation.DecelerateInterpolator;
 import android.widget.Button;
 import android.widget.EditText;
+import android.widget.ImageButton;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -15,6 +18,8 @@ import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
+
+import com.google.android.material.bottomnavigation.BottomNavigationView;
 
 import java.io.IOException;
 import java.util.Locale;
@@ -30,6 +35,7 @@ public class AhorroActivity extends AppCompatActivity {
     public static final String EXTRA_MESSAGE = "Usuario";
     private TextView total;
     private Button btna;
+    private ImageButton imgAlcancia;
 
     @SuppressLint("MissingInflatedId")
     @Override
@@ -37,9 +43,13 @@ public class AhorroActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
         setContentView(R.layout.activity_ahorro);
+
+        BottomNavigationView bottomNav = findViewById(R.id.bottomNavigation);
+
         ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main), (v, insets) -> {
             Insets systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
-            v.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom);
+            v.setPadding(systemBars.left, systemBars.top, systemBars.right, 0);
+            bottomNav.setPadding(0, 0, 0, systemBars.bottom);
             return insets;
         });
 
@@ -47,6 +57,12 @@ public class AhorroActivity extends AppCompatActivity {
         motivo = findViewById(R.id.MotivoA);
         total = findViewById(R.id.tot);
         btna = findViewById(R.id.ahorro);
+        imgAlcancia = findViewById(R.id.imageButton);
+
+        // Micro-animación al tocar la alcancía
+        if (imgAlcancia != null) {
+            imgAlcancia.setOnClickListener(v -> reboteVista(v, 0.90f));
+        }
 
         Intent intent = getIntent();
         id_usuario = intent.getStringExtra("Usuario");
@@ -54,6 +70,64 @@ public class AhorroActivity extends AppCompatActivity {
         btna.setOnClickListener(v -> registrarAhorro());
 
         mostrarAhorro();
+
+        bottomNav.setSelectedItemId(R.id.nav_ahorros);
+        bottomNav.setOnItemSelectedListener(item -> {
+            int id = item.getItemId();
+            if (id == R.id.nav_ahorros) {
+                return true;
+            } else if (id == R.id.nav_inicio) {
+                Intent i = new Intent(AhorroActivity.this, MenuActivity.class);
+                i.putExtra("Usuario", id_usuario);
+                startActivity(i);
+                overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out);
+                finish();
+                return true;
+            } else if (id == R.id.nav_gastos) {
+                Intent i = new Intent(AhorroActivity.this, GastoActivity.class);
+                i.putExtra("Usuario", id_usuario);
+                startActivity(i);
+                overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out);
+                finish();
+                return true;
+            } else if (id == R.id.nav_presupuesto) {
+                Intent i = new Intent(AhorroActivity.this, PresupuestoActivity.class);
+                i.putExtra("Usuario", id_usuario);
+                startActivity(i);
+                overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out);
+                finish();
+                return true;
+            } else if (id == R.id.nav_calendario) {
+                Intent i = new Intent(AhorroActivity.this, CalendarioActivity.class);
+                i.putExtra("Usuario", id_usuario);
+                startActivity(i);
+                overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out);
+                finish();
+                return true;
+            }
+            return false;
+        });
+    }
+
+    // Micro-animación: conteo progresivo de montos
+    private void animarMonto(TextView textView, double montoFinal) {
+        ValueAnimator animator = ValueAnimator.ofFloat(0f, (float) montoFinal);
+        animator.setDuration(600);
+        animator.setInterpolator(new DecelerateInterpolator());
+        animator.addUpdateListener(animation -> {
+            float valor = (float) animation.getAnimatedValue();
+            textView.setText(String.format(Locale.US, "$%.2f", valor));
+        });
+        animator.start();
+    }
+
+    // Micro-animación: pequeño rebote / pop táctil
+    private void reboteVista(View view, float escala) {
+        view.animate()
+                .scaleX(escala).scaleY(escala)
+                .setDuration(100)
+                .withEndAction(() -> view.animate().scaleX(1f).scaleY(1f).setDuration(140).start())
+                .start();
     }
 
     public void limpiarcajas() {
@@ -102,6 +176,11 @@ public class AhorroActivity extends AppCompatActivity {
                         } catch (NumberFormatException e) {
                             total.setText("$" + respuestaBody);
                         }
+                        // Feedback visual de recompensa al registrar un ahorro
+                        reboteVista(total, 1.12f);
+                        if (imgAlcancia != null) {
+                            reboteVista(imgAlcancia, 1.08f);
+                        }
                         Toast.makeText(AhorroActivity.this, "Ahorro registrado", Toast.LENGTH_SHORT).show();
                         limpiarcajas();
                     } else {
@@ -117,6 +196,7 @@ public class AhorroActivity extends AppCompatActivity {
         Intent intent = new Intent(this, MenuActivity.class);
         intent.putExtra("Usuario", id_usuario);
         startActivity(intent);
+        overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out);
         finish();
     }
 
@@ -139,7 +219,7 @@ public class AhorroActivity extends AppCompatActivity {
                     if (response.isSuccessful()) {
                         try {
                             double totalAhorro = Double.parseDouble(respuestaBody);
-                            total.setText(String.format(Locale.US, "$%.2f", totalAhorro));
+                            animarMonto(total, totalAhorro);
                         } catch (NumberFormatException e) {
                             total.setText("$" + respuestaBody);
                         }
