@@ -118,22 +118,63 @@
             android:textStyle="bold" />
 
         <androidx.cardview.widget.CardView
+            android:id="@+id/cardHistorialPresupuesto"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             app:cardBackgroundColor="#FFFFFF"
             app:cardCornerRadius="18dp"
             app:cardElevation="2dp">
 
-            <TextView
-                android:id="@+id/textViewpres"
+            <FrameLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:lineSpacingExtra="8dp"
-                android:minHeight="160dp"
-                android:padding="18dp"
-                android:text="$"
-                android:textColor="#2C3E50"
-                android:textSize="18sp" />
+                android:minHeight="160dp">
+
+                <!-- Lista de presupuestos -->
+                <androidx.recyclerview.widget.RecyclerView
+                    android:id="@+id/rvPresupuestos"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:nestedScrollingEnabled="false"
+                    android:padding="8dp" />
+
+                <!-- Indicador de carga -->
+                <ProgressBar
+                    android:id="@+id/pbCargandoPresupuestos"
+                    android:layout_width="36dp"
+                    android:layout_height="36dp"
+                    android:layout_gravity="center"
+                    android:indeterminateTint="#364E5E"
+                    android:visibility="gone" />
+
+                <!-- Estado vacío con Michi -->
+                <LinearLayout
+                    android:id="@+id/layoutEstadoVacioPresupuestos"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="center"
+                    android:gravity="center"
+                    android:orientation="vertical"
+                    android:padding="24dp"
+                    android:visibility="gone">
+
+                    <ImageView
+                        android:layout_width="64dp"
+                        android:layout_height="64dp"
+                        android:alpha="0.85"
+                        android:src="@drawable/michi_asomado" />
+
+                    <TextView
+                        android:id="@+id/tvMensajeVacioPresupuesto"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="10dp"
+                        android:text="Aún no hay presupuestos registrados"
+                        android:textColor="#6B7A85"
+                        android:textSize="14sp" />
+                </LinearLayout>
+
+            </FrameLayout>
         </androidx.cardview.widget.CardView>
 
     </LinearLayout>

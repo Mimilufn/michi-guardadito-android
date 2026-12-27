@@ -38,9 +38,8 @@ public class GastoAdapter extends RecyclerView.Adapter<GastoAdapter.GastoViewHol
         String motivo = gasto.getMotivo();
 
         holder.tvMotivo.setText(motivo);
-        holder.tvMonto.setText(String.format(Locale.US, "-$%.2f", gasto.getCantidad()));
+        holder.tvMonto.setText(String.format(Locale.US, "-$%,.2f", gasto.getCantidad()));
 
-        // Inicial de la categoría en el círculo
         if (motivo != null && !motivo.isEmpty()) {
             holder.tvIcono.setText(motivo.substring(0, 1).toUpperCase(Locale.ROOT));
         } else {

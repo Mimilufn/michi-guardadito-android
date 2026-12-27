@@ -74,7 +74,7 @@
                 android:textSize="18sp"
                 android:textStyle="bold" />
 
-            <!-- Tarjeta para el RecyclerView de eventos -->
+            <!-- Tarjeta para el RecyclerView, estado de carga y estado vacío -->
             <androidx.cardview.widget.CardView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -82,13 +82,54 @@
                 app:cardCornerRadius="18dp"
                 app:cardElevation="2dp">
 
-                <androidx.recyclerview.widget.RecyclerView
-                    android:id="@+id/recyclerViewEventos"
+                <FrameLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:minHeight="160dp"
-                    android:nestedScrollingEnabled="false"
-                    android:padding="8dp" />
+                    android:minHeight="160dp">
+
+                    <androidx.recyclerview.widget.RecyclerView
+                        android:id="@+id/recyclerViewEventos"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:nestedScrollingEnabled="false"
+                        android:padding="8dp" />
+
+                    <ProgressBar
+                        android:id="@+id/pbCargandoEventos"
+                        android:layout_width="36dp"
+                        android:layout_height="36dp"
+                        android:layout_gravity="center"
+                        android:indeterminateTint="#364E5E"
+                        android:visibility="gone" />
+
+                    <LinearLayout
+                        android:id="@+id/layoutEstadoVacioEventos"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_gravity="center"
+                        android:gravity="center"
+                        android:orientation="vertical"
+                        android:padding="24dp"
+                        android:visibility="gone">
+
+                        <ImageView
+                            android:layout_width="64dp"
+                            android:layout_height="64dp"
+                            android:alpha="0.85"
+                            android:contentDescription="Sin recordatorios"
+                            android:src="@drawable/michi_asomado" />
+
+                        <TextView
+                            android:id="@+id/tvMensajeVacioEventos"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="10dp"
+                            android:text="Sin recordatorios para este día"
+                            android:textColor="#6B7A85"
+                            android:textSize="14sp" />
+                    </LinearLayout>
+
+                </FrameLayout>
             </androidx.cardview.widget.CardView>
 
         </LinearLayout>

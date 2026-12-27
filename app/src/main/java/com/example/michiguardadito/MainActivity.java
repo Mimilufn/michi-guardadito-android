@@ -1,9 +1,11 @@
 package com.example.michiguardadito;
 
+import android.content.Context;
 import android.content.Intent;
 import android.os.Bundle;
 import android.view.View;
 import android.view.animation.DecelerateInterpolator;
+import android.view.inputmethod.InputMethodManager;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.Toast;
@@ -19,8 +21,9 @@ import okhttp3.Response;
 public class MainActivity extends AppCompatActivity {
 
     public static final String EXTRA_MESSAGE = "Usuario";
-    EditText us, con;
-    Button ingr, reg, salir;
+    private EditText us, con;
+    private Button ingr, reg, salir;
+    private String textoOriginalBoton;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -32,6 +35,10 @@ public class MainActivity extends AppCompatActivity {
         ingr = findViewById(R.id.loginButton);
         reg = findViewById(R.id.registerButton);
         salir = findViewById(R.id.salir);
+
+        if (ingr != null) {
+            textoOriginalBoton = ingr.getText().toString();
+        }
 
         // Micro-animación: entrada suave del formulario
         View[] vistas = {us, con, ingr, reg, salir};
@@ -54,17 +61,41 @@ public class MainActivity extends AppCompatActivity {
         reg.setOnClickListener(v -> registrar());
     }
 
+    private void ocultarTeclado() {
+        View currentFocus = getCurrentFocus();
+        if (currentFocus != null) {
+            InputMethodManager imm = (InputMethodManager) getSystemService(Context.INPUT_METHOD_SERVICE);
+            if (imm != null) {
+                imm.hideSoftInputFromWindow(currentFocus.getWindowToken(), 0);
+            }
+        }
+    }
+
+    private void restaurarBoton() {
+        if (ingr != null) {
+            ingr.setEnabled(true);
+            ingr.setText(textoOriginalBoton != null ? textoOriginalBoton : "Iniciar sesión");
+        }
+    }
+
     public void limpiarcajas() {
         us.setText("");
         con.setText("");
     }
 
     public void ingresar() {
+        ocultarTeclado();
         String usuarioInput = us.getText().toString().trim();
         String passInput = con.getText().toString().trim();
 
-        if (usuarioInput.isEmpty() || passInput.isEmpty()) {
-            Toast.makeText(MainActivity.this, "Faltan datos", Toast.LENGTH_SHORT).show();
+        if (usuarioInput.isEmpty()) {
+            us.setError("Ingresa tu usuario");
+            us.requestFocus();
+            return;
+        }
+        if (passInput.isEmpty()) {
+            con.setError("Ingresa tu contraseña");
+            con.requestFocus();
             return;
         }
 
@@ -76,24 +107,22 @@ public class MainActivity extends AppCompatActivity {
             @Override
             public void onFailure(Call call, IOException e) {
                 runOnUiThread(() -> {
-                    ingr.setEnabled(true);
-                    ingr.setText("Iniciar sesión");
-                    Toast.makeText(MainActivity.this, "Error de conexión: " + e.getMessage(), Toast.LENGTH_LONG).show();
+                    restaurarBoton();
+                    Toast.makeText(MainActivity.this, "Error de conexión. Intenta de nuevo.", Toast.LENGTH_LONG).show();
                 });
             }
 
             @Override
             public void onResponse(Call call, Response response) throws IOException {
-                String respuestaBody = response.body() != null ? response.body().string() : "";
+                String respuestaBody = response.body() != null ? response.body().string().trim() : "";
 
                 runOnUiThread(() -> {
-                    ingr.setEnabled(true);
-                    ingr.setText("Iniciar sesión");
+                    restaurarBoton();
 
                     if (response.isSuccessful() && !respuestaBody.equals("[]") && !respuestaBody.isEmpty()) {
-                        Toast.makeText(MainActivity.this, "Bienvenido", Toast.LENGTH_SHORT).show();
+                        Toast.makeText(MainActivity.this, "¡Bienvenido!", Toast.LENGTH_SHORT).show();
                         Intent intent = new Intent(MainActivity.this, MenuActivity.class);
-                        intent.putExtra("Usuario", usuarioInput);
+                        intent.putExtra(EXTRA_MESSAGE, usuarioInput);
                         limpiarcajas();
                         startActivity(intent);
                         overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out);
@@ -107,6 +136,7 @@ public class MainActivity extends AppCompatActivity {
     }
 
     public void registrar() {
+        ocultarTeclado();
         Intent intent = new Intent(MainActivity.this, RegistrarActivity.class);
         startActivity(intent);
         overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out);

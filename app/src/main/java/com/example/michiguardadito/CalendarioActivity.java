@@ -6,6 +6,8 @@ import android.os.Bundle;
 import android.util.Log;
 import android.view.View;
 import android.view.animation.OvershootInterpolator;
+import android.widget.ProgressBar;
+import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.activity.EdgeToEdge;
@@ -13,6 +15,7 @@ import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
+import androidx.core.view.WindowInsetsControllerCompat;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
@@ -29,6 +32,7 @@ import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 
 import okhttp3.Call;
@@ -36,12 +40,17 @@ import okhttp3.Callback;
 import okhttp3.Response;
 
 public class CalendarioActivity extends AppCompatActivity {
-    String usu;
     public static final String EXTRA_MESSAGE = "Usuario";
+
+    private String usu;
     private MaterialCalendarView calendario;
     private RecyclerView recyclerView;
     private EventAdapter eventAdapter;
     private String selectedDate;
+
+    private ProgressBar pbCargandoEventos;
+    private View layoutEstadoVacioEventos;
+    private TextView tvMensajeVacioEventos;
 
     // Guarda las fechas que tienen al menos un recordatorio para pintar el puntito rojo
     private final Set<CalendarDay> diasConRecordatorio = new HashSet<>();
@@ -53,6 +62,11 @@ public class CalendarioActivity extends AppCompatActivity {
         EdgeToEdge.enable(this);
         com.jakewharton.threetenabp.AndroidThreeTen.init(this);
         setContentView(R.layout.activity_calendario);
+
+        // Íconos oscuros en la barra de estado (hora, batería, WiFi) sobre fondo crema
+        WindowInsetsControllerCompat controller =
+                new WindowInsetsControllerCompat(getWindow(), getWindow().getDecorView());
+        controller.setAppearanceLightStatusBars(true);
 
         BottomNavigationView bottomNav = findViewById(R.id.bottomNavigation);
 
@@ -68,13 +82,30 @@ public class CalendarioActivity extends AppCompatActivity {
 
         calendario = findViewById(R.id.calendarView);
         recyclerView = findViewById(R.id.recyclerViewEventos);
+        pbCargandoEventos = findViewById(R.id.pbCargandoEventos);
+        layoutEstadoVacioEventos = findViewById(R.id.layoutEstadoVacioEventos);
+        tvMensajeVacioEventos = findViewById(R.id.tvMensajeVacioEventos);
+
         recyclerView.setLayoutManager(new LinearLayoutManager(this));
 
-        eventAdapter = new EventAdapter(new ArrayList<>());
+        eventAdapter = new EventAdapter(new ArrayList<>(), (event, diaVacio) -> {
+            if (fechaSeleccionadaDay != null) {
+                if (diaVacio) {
+                    diasConRecordatorio.remove(fechaSeleccionadaDay);
+                    recyclerView.setVisibility(View.GONE);
+                    layoutEstadoVacioEventos.setVisibility(View.VISIBLE);
+                    tvMensajeVacioEventos.setText("Sin recordatorios para este día");
+                } else {
+                    diasConRecordatorio.add(fechaSeleccionadaDay);
+                }
+                refrescarDecoradores();
+            }
+            cargarTodosLosPuntitos();
+        });
         recyclerView.setAdapter(eventAdapter);
         calendario.setSelectionColor(Color.parseColor("#364E5E"));
 
-        // Fecha inicial = hoy
+        // Fecha inicial = hoy en formato estándar yyyy-MM-dd
         Calendar hoy = Calendar.getInstance();
         int anio = hoy.get(Calendar.YEAR);
         int mes = hoy.get(Calendar.MONTH) + 1;
@@ -82,7 +113,7 @@ public class CalendarioActivity extends AppCompatActivity {
 
         fechaSeleccionadaDay = CalendarDay.from(anio, mes, dia);
         calendario.setSelectedDate(fechaSeleccionadaDay);
-        selectedDate = anio + "-" + mes + "-" + dia;
+        selectedDate = String.format(Locale.US, "%04d-%02d-%02d", anio, mes, dia);
 
         cargarTodosLosPuntitos();
         actualizarEventos();
@@ -90,7 +121,8 @@ public class CalendarioActivity extends AppCompatActivity {
         // Al tocar cualquier día en el MaterialCalendarView
         calendario.setOnDateChangedListener((widget, date, selected) -> {
             fechaSeleccionadaDay = date;
-            selectedDate = date.getYear() + "-" + date.getMonth() + "-" + date.getDay();
+            selectedDate = String.format(Locale.US, "%04d-%02d-%02d",
+                    date.getYear(), date.getMonth(), date.getDay());
 
             recyclerView.setAlpha(0f);
             actualizarEventos();
@@ -101,34 +133,18 @@ public class CalendarioActivity extends AppCompatActivity {
         bottomNav.setOnItemSelectedListener(item -> {
             int id = item.getItemId();
             if (id == R.id.nav_calendario) {
-                return true; // Ya estamos aquí
+                return true;
             } else if (id == R.id.nav_inicio) {
-                Intent i = new Intent(CalendarioActivity.this, MenuActivity.class);
-                i.putExtra("Usuario", usu);
-                startActivity(i);
-                overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out);
-                finish();
+                navegarA(MenuActivity.class);
                 return true;
             } else if (id == R.id.nav_gastos) {
-                Intent i = new Intent(CalendarioActivity.this, GastoActivity.class);
-                i.putExtra("Usuario", usu);
-                startActivity(i);
-                overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out);
-                finish();
+                navegarA(GastoActivity.class);
                 return true;
             } else if (id == R.id.nav_presupuesto) {
-                Intent i = new Intent(CalendarioActivity.this, PresupuestoActivity.class);
-                i.putExtra("Usuario", usu);
-                startActivity(i);
-                overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out);
-                finish();
+                navegarA(PresupuestoActivity.class);
                 return true;
             } else if (id == R.id.nav_ahorros) {
-                Intent i = new Intent(CalendarioActivity.this, AhorroActivity.class);
-                i.putExtra("Usuario", usu);
-                startActivity(i);
-                overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out);
-                finish();
+                navegarA(AhorroActivity.class);
                 return true;
             }
             return false;
@@ -147,6 +163,14 @@ public class CalendarioActivity extends AppCompatActivity {
                     .setInterpolator(new OvershootInterpolator())
                     .start();
         }
+    }
+
+    private void navegarA(Class<?> destino) {
+        Intent i = new Intent(CalendarioActivity.this, destino);
+        i.putExtra("Usuario", usu);
+        startActivity(i);
+        overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out);
+        finish();
     }
 
     public void IngresarRec(View view) {
@@ -169,12 +193,20 @@ public class CalendarioActivity extends AppCompatActivity {
     private void actualizarEventos() {
         if (usu == null || usu.isEmpty() || selectedDate == null) return;
 
+        pbCargandoEventos.setVisibility(View.VISIBLE);
+        recyclerView.setVisibility(View.GONE);
+        layoutEstadoVacioEventos.setVisibility(View.GONE);
+
         SupabaseClient.obtenerRecordatorios(usu, selectedDate, new Callback() {
             @Override
             public void onFailure(Call call, IOException e) {
-                runOnUiThread(() ->
-                        Log.e("CalendarioActivity", "Error de red: " + e.getMessage())
-                );
+                runOnUiThread(() -> {
+                    Log.e("CalendarioActivity", "Error de red: " + e.getMessage());
+                    pbCargandoEventos.setVisibility(View.GONE);
+                    recyclerView.setVisibility(View.GONE);
+                    layoutEstadoVacioEventos.setVisibility(View.VISIBLE);
+                    tvMensajeVacioEventos.setText("Error de conexión al cargar recordatorios");
+                });
             }
 
             @Override
@@ -182,6 +214,7 @@ public class CalendarioActivity extends AppCompatActivity {
                 String respuestaBody = response.body() != null ? response.body().string().trim() : "";
 
                 runOnUiThread(() -> {
+                    pbCargandoEventos.setVisibility(View.GONE);
                     if (response.isSuccessful()) {
                         try {
                             JSONArray datos = new JSONArray(respuestaBody);
@@ -198,7 +231,15 @@ public class CalendarioActivity extends AppCompatActivity {
                             }
                             eventAdapter.updateEventList(eventosDelDia);
 
-                            // Actualiza el puntito rojo para el día seleccionado
+                            if (!eventosDelDia.isEmpty()) {
+                                recyclerView.setVisibility(View.VISIBLE);
+                                layoutEstadoVacioEventos.setVisibility(View.GONE);
+                            } else {
+                                recyclerView.setVisibility(View.GONE);
+                                layoutEstadoVacioEventos.setVisibility(View.VISIBLE);
+                                tvMensajeVacioEventos.setText("Sin recordatorios para este día");
+                            }
+
                             if (fechaSeleccionadaDay != null) {
                                 if (!eventosDelDia.isEmpty()) {
                                     diasConRecordatorio.add(fechaSeleccionadaDay);
@@ -209,9 +250,15 @@ public class CalendarioActivity extends AppCompatActivity {
                             }
                         } catch (JSONException e) {
                             Log.e("CalendarioActivity", "Error al parsear JSON: " + e.getMessage());
+                            recyclerView.setVisibility(View.GONE);
+                            layoutEstadoVacioEventos.setVisibility(View.VISIBLE);
+                            tvMensajeVacioEventos.setText("Error al procesar los datos");
                         }
                     } else {
                         Log.e("CalendarioActivity", "Error " + response.code() + ": " + respuestaBody);
+                        recyclerView.setVisibility(View.GONE);
+                        layoutEstadoVacioEventos.setVisibility(View.VISIBLE);
+                        tvMensajeVacioEventos.setText("Error al cargar: " + response.code());
                         Toast.makeText(CalendarioActivity.this, "Error al cargar recordatorios", Toast.LENGTH_SHORT).show();
                     }
                 });
@@ -230,11 +277,7 @@ public class CalendarioActivity extends AppCompatActivity {
     }
 
     public void Regre(View view) {
-        Intent regr = new Intent(this, MenuActivity.class);
-        regr.putExtra("Usuario", usu);
-        startActivity(regr);
-        overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out);
-        finish();
+        navegarA(MenuActivity.class);
     }
 
     private void cargarTodosLosPuntitos() {
@@ -260,7 +303,7 @@ public class CalendarioActivity extends AppCompatActivity {
 
                             for (int i = 0; i < datos.length(); i++) {
                                 JSONObject obj = datos.getJSONObject(i);
-                                String fechaStr = obj.optString("date", "").trim(); // formato esperado: yyyy-MM-dd
+                                String fechaStr = obj.optString("date", "").trim();
                                 if (!fechaStr.isEmpty()) {
                                     String[] partes = fechaStr.split("-");
                                     if (partes.length == 3) {

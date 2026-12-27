@@ -15,17 +15,35 @@ import android.widget.Toast;
 import androidx.recyclerview.widget.RecyclerView;
 
 import java.io.IOException;
+import java.text.ParseException;
+import java.text.SimpleDateFormat;
+import java.util.Date;
 import java.util.List;
+import java.util.Locale;
 
 import okhttp3.Call;
 import okhttp3.Callback;
 import okhttp3.Response;
 
 public class EventAdapter extends RecyclerView.Adapter<EventAdapter.ViewHolder> {
+
+    public interface OnEventChangeListener {
+        void onEventDeleted(Event event, boolean diaVacio);
+    }
+
     private List<Event> eventList;
+    private OnEventChangeListener listener;
+
+    private final SimpleDateFormat formatoEntrada = new SimpleDateFormat("yyyy-MM-dd", Locale.US);
+    private final SimpleDateFormat formatoSalida = new SimpleDateFormat("dd MMM yyyy", new Locale("es", "MX"));
 
     public EventAdapter(List<Event> eventList) {
+        this(eventList, null);
+    }
+
+    public EventAdapter(List<Event> eventList, OnEventChangeListener listener) {
         this.eventList = eventList;
+        this.listener = listener;
     }
 
     @Override
@@ -40,37 +58,66 @@ public class EventAdapter extends RecyclerView.Adapter<EventAdapter.ViewHolder> 
         Context context = holder.itemView.getContext();
 
         holder.title.setText(event.getTitle());
-        holder.date.setText(event.getDate() + " " + event.getHora());
+        holder.date.setText(formatearFechaLegible(event.getDate()) + " · " + event.getHora());
 
-        holder.editButton.setOnClickListener(v -> showEditDialog(context, event, holder.getAdapterPosition()));
+        holder.editButton.setOnClickListener(v ->
+                showEditDialog(context, event, holder.getAdapterPosition())
+        );
 
         holder.deleteButton.setOnClickListener(v -> {
             int pos = holder.getAdapterPosition();
             if (pos == RecyclerView.NO_POSITION) return;
 
-            SupabaseClient.eliminarRecordatorio(event.getId(), new Callback() {
-                @Override
-                public void onFailure(Call call, IOException e) {
-                    runOnUi(context, () ->
-                            Toast.makeText(context, "Error de conexión al eliminar", Toast.LENGTH_SHORT).show()
-                    );
-                }
+            new AlertDialog.Builder(context)
+                    .setTitle("Eliminar recordatorio")
+                    .setMessage("¿Seguro que quieres eliminar \"" + event.getTitle() + "\"? Esta acción no se puede deshacer.")
+                    .setPositiveButton("Eliminar", (dialog, which) ->
+                            eliminarRecordatorio(context, event, pos)
+                    )
+                    .setNegativeButton("Cancelar", (dialog, which) -> dialog.dismiss())
+                    .show();
+        });
+    }
 
-                @Override
-                public void onResponse(Call call, Response response) throws IOException {
-                    runOnUi(context, () -> {
-                        if (response.isSuccessful()) {
-                            eventList.remove(pos);
-                            notifyItemRemoved(pos);
-                            notifyItemRangeChanged(pos, eventList.size());
-                            Toast.makeText(context, "Recordatorio eliminado", Toast.LENGTH_SHORT).show();
-                        } else {
-                            Log.e("EventAdapter", "Error al eliminar: " + response.code());
-                            Toast.makeText(context, "Error al eliminar: " + response.code(), Toast.LENGTH_SHORT).show();
+    private String formatearFechaLegible(String fechaIso) {
+        if (fechaIso == null || fechaIso.isEmpty()) return "";
+        try {
+            Date date = formatoEntrada.parse(fechaIso);
+            if (date != null) {
+                return formatoSalida.format(date).replace(".", "");
+            }
+        } catch (ParseException ignored) { }
+        return fechaIso;
+    }
+
+    private void eliminarRecordatorio(Context context, Event event, int position) {
+        SupabaseClient.eliminarRecordatorio(event.getId(), new Callback() {
+            @Override
+            public void onFailure(Call call, IOException e) {
+                runOnUi(context, () ->
+                        Toast.makeText(context, "Error de conexión al eliminar", Toast.LENGTH_SHORT).show()
+                );
+            }
+
+            @Override
+            public void onResponse(Call call, Response response) throws IOException {
+                runOnUi(context, () -> {
+                    if (response.isSuccessful()) {
+                        if (position >= 0 && position < eventList.size()) {
+                            eventList.remove(position);
+                            notifyItemRemoved(position);
+                            notifyItemRangeChanged(position, eventList.size());
                         }
-                    });
-                }
-            });
+                        if (listener != null) {
+                            listener.onEventDeleted(event, eventList.isEmpty());
+                        }
+                        Toast.makeText(context, "Recordatorio eliminado", Toast.LENGTH_SHORT).show();
+                    } else {
+                        Log.e("EventAdapter", "Error al eliminar: " + response.code());
+                        Toast.makeText(context, "Error al eliminar: " + response.code(), Toast.LENGTH_SHORT).show();
+                    }
+                });
+            }
         });
     }
 
@@ -101,7 +148,7 @@ public class EventAdapter extends RecyclerView.Adapter<EventAdapter.ViewHolder> 
         if (position == RecyclerView.NO_POSITION) return;
 
         AlertDialog.Builder builder = new AlertDialog.Builder(context);
-        builder.setTitle("Editar Evento");
+        builder.setTitle("Editar recordatorio");
 
         EditText input = new EditText(context);
         input.setText(event.getTitle());

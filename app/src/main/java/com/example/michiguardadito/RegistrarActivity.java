@@ -1,104 +1,140 @@
 package com.example.michiguardadito;
 
+import android.content.Context;
 import android.content.Intent;
 import android.os.Bundle;
+import android.util.Log;
+import android.util.Patterns;
 import android.view.View;
+import android.view.animation.DecelerateInterpolator;
+import android.view.inputmethod.InputMethodManager;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.Toast;
 
-import androidx.activity.EdgeToEdge;
 import androidx.appcompat.app.AppCompatActivity;
-import androidx.core.graphics.Insets;
-import androidx.core.view.ViewCompat;
-import androidx.core.view.WindowInsetsCompat;
 
-import com.android.volley.Request;
-import com.android.volley.RequestQueue;
-import com.android.volley.Response;
-import com.android.volley.VolleyError;
-import com.android.volley.toolbox.JsonObjectRequest;
-import com.android.volley.toolbox.JsonRequest;
-import com.android.volley.toolbox.Volley;
+import java.io.IOException;
 
-import org.json.JSONArray;
-import org.json.JSONException;
-import org.json.JSONObject;
+import okhttp3.Call;
+import okhttp3.Callback;
+import okhttp3.Response;
 
-public class RegistrarActivity extends AppCompatActivity implements Response.Listener<JSONObject>, Response.ErrorListener {
-    RequestQueue rq;
-    JsonRequest jrq;
-    EditText us,con,corr;
-    Button reg;
+public class RegistrarActivity extends AppCompatActivity {
+
+    private EditText us, con, corr;
+    private Button reg;
+    private String textoOriginalBoton;
+
     @Override
-    public void onCreate(Bundle savedInstanceState) {
+    protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_registrar);
 
-        corr=(EditText) findViewById(R.id.email);
-        us=(EditText) findViewById(R.id.username);
-        con=(EditText) findViewById(R.id.password);
+        corr = findViewById(R.id.email);
+        us = findViewById(R.id.username);
+        con = findViewById(R.id.password);
+        reg = findViewById(R.id.registerButton);
 
-        reg=(Button) findViewById(R.id.registerButton);
-        rq = Volley.newRequestQueue(this);
+        if (reg != null) {
+            textoOriginalBoton = reg.getText().toString();
+        }
 
-        reg.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                registrar();
+        // Micro-animación: entrada suave del formulario
+        View[] vistas = {corr, us, con, reg};
+        for (int i = 0; i < vistas.length; i++) {
+            View v = vistas[i];
+            if (v == null) continue;
+            v.setAlpha(0f);
+            v.setTranslationY(30f);
+            v.animate()
+                    .alpha(1f)
+                    .translationY(0f)
+                    .setDuration(350)
+                    .setStartDelay(i * 60L)
+                    .setInterpolator(new DecelerateInterpolator())
+                    .start();
+        }
 
-            }
-        });
+        reg.setOnClickListener(v -> registrar());
     }
-    @Override
-    public void onErrorResponse(VolleyError error) {}
 
-    @Override
-    public void onResponse(JSONObject response) {
-        limpiarcajas();}
-    public void limpiarcajas(){
+    private void ocultarTeclado() {
+        View currentFocus = getCurrentFocus();
+        if (currentFocus != null) {
+            InputMethodManager imm = (InputMethodManager) getSystemService(Context.INPUT_METHOD_SERVICE);
+            if (imm != null) {
+                imm.hideSoftInputFromWindow(currentFocus.getWindowToken(), 0);
+            }
+        }
+    }
+
+    private void restaurarBoton() {
+        if (reg != null) {
+            reg.setEnabled(true);
+            reg.setText(textoOriginalBoton != null ? textoOriginalBoton : "Registrarse");
+        }
+    }
+
+    public void limpiarcajas() {
+        corr.setText("");
         us.setText("");
         con.setText("");
     }
+
     public void registrar() {
+        ocultarTeclado();
         String correoInput = corr.getText().toString().trim();
         String usuarioInput = us.getText().toString().trim();
         String passInput = con.getText().toString().trim();
 
-        if (correoInput.isEmpty() || usuarioInput.isEmpty() || passInput.isEmpty()) {
-            Toast.makeText(RegistrarActivity.this, "Faltan datos", Toast.LENGTH_SHORT).show();
+        if (correoInput.isEmpty() || !Patterns.EMAIL_ADDRESS.matcher(correoInput).matches()) {
+            corr.setError("Ingresa un correo válido");
+            corr.requestFocus();
+            return;
+        }
+        if (usuarioInput.isEmpty()) {
+            us.setError("Ingresa un nombre de usuario");
+            us.requestFocus();
+            return;
+        }
+        if (passInput.length() < 6) {
+            con.setError("La contraseña debe tener al menos 6 caracteres");
+            con.requestFocus();
             return;
         }
 
-        SupabaseClient.registrar(correoInput, usuarioInput, passInput, new okhttp3.Callback() {
+        reg.setEnabled(false);
+        reg.setText("Creando cuenta...");
+
+        SupabaseClient.registrar(correoInput, usuarioInput, passInput, new Callback() {
             @Override
-            public void onFailure(okhttp3.Call call, java.io.IOException e) {
-                runOnUiThread(() ->
-                        Toast.makeText(RegistrarActivity.this, "Error de conexión", Toast.LENGTH_SHORT).show()
-                );
+            public void onFailure(Call call, IOException e) {
+                runOnUiThread(() -> {
+                    restaurarBoton();
+                    Toast.makeText(RegistrarActivity.this, "Error de conexión. Intenta de nuevo.", Toast.LENGTH_SHORT).show();
+                });
             }
 
             @Override
-            public void onResponse(okhttp3.Call call, okhttp3.Response response) throws java.io.IOException {
+            public void onResponse(Call call, Response response) throws IOException {
                 String respuestaBody = response.body() != null ? response.body().string().trim() : "";
 
                 runOnUiThread(() -> {
+                    restaurarBoton();
                     if (response.isSuccessful() && respuestaBody.equals("true")) {
                         Toast.makeText(RegistrarActivity.this, "¡Cuenta creada! Bienvenido", Toast.LENGTH_SHORT).show();
                         limpiarcajas();
                         Intent intent = new Intent(RegistrarActivity.this, MenuActivity.class);
-                        intent.putExtra("Usuario", usuarioInput);
+                        intent.putExtra(MainActivity.EXTRA_MESSAGE, usuarioInput);
                         startActivity(intent);
+                        overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out);
                         finish();
                     } else if (response.isSuccessful() && respuestaBody.equals("false")) {
                         Toast.makeText(RegistrarActivity.this, "El usuario o correo ya existe", Toast.LENGTH_SHORT).show();
                     } else {
-                        Toast.makeText(
-                                RegistrarActivity.this,
-                                "Error " + response.code() + ": " + respuestaBody,
-                                Toast.LENGTH_LONG
-                        ).show();
-                        //Toast.makeText(RegistrarActivity.this, "Error al registrar: " + response.code(), Toast.LENGTH_SHORT).show();
+                        Log.e("RegistrarActivity", "Error " + response.code() + ": " + respuestaBody);
+                        Toast.makeText(RegistrarActivity.this, "Error al registrar: " + response.code(), Toast.LENGTH_LONG).show();
                     }
                 });
             }
@@ -106,6 +142,8 @@ public class RegistrarActivity extends AppCompatActivity implements Response.Lis
     }
 
     public void inicio(View view) {
+        ocultarTeclado();
         finish();
+        overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out);
     }
 }

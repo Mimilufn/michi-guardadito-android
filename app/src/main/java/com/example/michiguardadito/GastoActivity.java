@@ -73,34 +73,18 @@ public class GastoActivity extends AppCompatActivity {
         bottomNav.setOnItemSelectedListener(item -> {
             int id = item.getItemId();
             if (id == R.id.nav_gastos) {
-                return true; // Ya estamos aquí
+                return true;
             } else if (id == R.id.nav_inicio) {
-                Intent i = new Intent(GastoActivity.this, MenuActivity.class);
-                i.putExtra("Usuario", usuario);
-                startActivity(i);
-                overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out);
-                finish();
+                navegarA(MenuActivity.class);
                 return true;
             } else if (id == R.id.nav_presupuesto) {
-                Intent i = new Intent(GastoActivity.this, PresupuestoActivity.class);
-                i.putExtra("Usuario", usuario);
-                startActivity(i);
-                overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out);
-                finish();
+                navegarA(PresupuestoActivity.class);
                 return true;
             } else if (id == R.id.nav_calendario) {
-                Intent i = new Intent(GastoActivity.this, CalendarioActivity.class);
-                i.putExtra("Usuario", usuario);
-                startActivity(i);
-                overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out);
-                finish();
+                navegarA(CalendarioActivity.class);
                 return true;
             } else if (id == R.id.nav_ahorros) {
-                Intent i = new Intent(GastoActivity.this, AhorroActivity.class);
-                i.putExtra("Usuario", usuario);
-                startActivity(i);
-                overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out);
-                finish();
+                navegarA(AhorroActivity.class);
                 return true;
             }
             return false;
@@ -119,6 +103,14 @@ public class GastoActivity extends AppCompatActivity {
                     .setInterpolator(new OvershootInterpolator())
                     .start();
         }
+    }
+
+    private void navegarA(Class<?> destino) {
+        Intent i = new Intent(GastoActivity.this, destino);
+        i.putExtra("Usuario", usuario);
+        startActivity(i);
+        overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out);
+        finish();
     }
 
     private void configurarPieChart() {
@@ -159,11 +151,7 @@ public class GastoActivity extends AppCompatActivity {
     }
 
     public void regresar(View view) {
-        Intent intent = new Intent(this, MenuActivity.class);
-        intent.putExtra("Usuario", usuario);
-        startActivity(intent);
-        overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out);
-        finish();
+        navegarA(MenuActivity.class);
     }
 
     @Override
@@ -180,7 +168,9 @@ public class GastoActivity extends AppCompatActivity {
             public void onFailure(Call call, IOException e) {
                 runOnUiThread(() -> {
                     Log.e("GastoActivity", "Error de red: " + e.getMessage());
-                    Snackbar.make(rootView, "Error de conexión al obtener gastos", Snackbar.LENGTH_LONG).show();
+                    Snackbar.make(rootView, "Error de conexión al obtener gastos", Snackbar.LENGTH_LONG)
+                            .setAction("Reintentar", v -> mostrarDatos(usuario))
+                            .show();
                 });
             }
 
@@ -239,7 +229,9 @@ public class GastoActivity extends AppCompatActivity {
                         }
                     } else {
                         Log.e("GastoActivity", "Error " + response.code() + ": " + respuestaBody);
-                        Snackbar.make(rootView, "Error al obtener gastos (" + response.code() + ")", Snackbar.LENGTH_LONG).show();
+                        Snackbar.make(rootView, "Error al obtener gastos (" + response.code() + ")", Snackbar.LENGTH_LONG)
+                                .setAction("Reintentar", v -> mostrarDatos(usuario))
+                                .show();
                     }
                     pieChart.invalidate();
                 });
@@ -248,15 +240,13 @@ public class GastoActivity extends AppCompatActivity {
     }
 
     private SpannableString generarTextoCentro(double total) {
-        String monto = String.format(Locale.US, "$%.2f", total);
+        String monto = String.format(Locale.US, "$%,.2f", total);
         String textoCompleto = "Total\n" + monto;
         SpannableString s = new SpannableString(textoCompleto);
 
-        // Estilo para la palabra "Total"
         s.setSpan(new RelativeSizeSpan(0.95f), 0, 5, 0);
         s.setSpan(new ForegroundColorSpan(Color.parseColor("#6B7A85")), 0, 5, 0);
 
-        // Estilo para el monto
         s.setSpan(new RelativeSizeSpan(1.45f), 6, textoCompleto.length(), 0);
         s.setSpan(new StyleSpan(Typeface.BOLD), 6, textoCompleto.length(), 0);
         s.setSpan(new ForegroundColorSpan(Color.parseColor("#2C3E50")), 6, textoCompleto.length(), 0);
