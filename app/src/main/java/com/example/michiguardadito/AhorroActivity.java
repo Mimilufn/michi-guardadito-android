@@ -182,6 +182,7 @@ public class AhorroActivity extends AppCompatActivity {
             @Override
             public void onFailure(Call call, IOException e) {
                 runOnUiThread(() -> {
+                    if (isFinishing() || isDestroyed()) return;
                     restaurarBoton();
                     Toast.makeText(AhorroActivity.this, "Error de conexión", Toast.LENGTH_SHORT).show();
                 });
@@ -189,11 +190,19 @@ public class AhorroActivity extends AppCompatActivity {
 
             @Override
             public void onResponse(Call call, Response response) throws IOException {
-                String respuestaBody = response.body() != null ? response.body().string().trim() : "";
+                String respuestaBody;
+                boolean exitoso;
+                int codigo;
+                try (Response res = response){
+                    respuestaBody = response.body() != null ? response.body().string().trim() : "";
+                    exitoso = res.isSuccessful();
+                    codigo = res.code();
+                }
 
                 runOnUiThread(() -> {
+                    if (isFinishing() || isDestroyed())return;
                     restaurarBoton();
-                    if (response.isSuccessful()) {
+                    if (exitoso) {
                         try {
                             double totalAhorro = Double.parseDouble(respuestaBody);
                             total.setText(String.format(Locale.US, "$%,.2f", totalAhorro));
@@ -208,7 +217,7 @@ public class AhorroActivity extends AppCompatActivity {
                         Toast.makeText(AhorroActivity.this, "¡Ahorro registrado!", Toast.LENGTH_SHORT).show();
                         limpiarcajas();
                     } else {
-                        Log.e("AhorroActivity", "Error " + response.code() + ": " + respuestaBody);
+                        Log.e("AhorroActivity", "Error " + codigo + ": " + respuestaBody);
                         Toast.makeText(AhorroActivity.this, "Error al registrar: " + response.code(), Toast.LENGTH_LONG).show();
                     }
                 });
@@ -226,17 +235,26 @@ public class AhorroActivity extends AppCompatActivity {
         SupabaseClient.obtenerTotalAhorro(id_usuario, new Callback() {
             @Override
             public void onFailure(Call call, IOException e) {
-                runOnUiThread(() ->
-                        Toast.makeText(AhorroActivity.this, "Error de conexión al cargar ahorros", Toast.LENGTH_SHORT).show()
-                );
+                runOnUiThread(() -> {
+                    if (isFinishing() || isDestroyed()) return;
+                    Toast.makeText(AhorroActivity.this, "Error de conexión al cargar ahorros", Toast.LENGTH_SHORT).show();
+                });
             }
 
             @Override
             public void onResponse(Call call, Response response) throws IOException {
-                String respuestaBody = response.body() != null ? response.body().string().trim() : "";
+                String respuestaBody;
+                boolean exitoso;
+                int codigo;
+                try (Response res = response){
+                    respuestaBody = response.body() != null ? response.body().string().trim() : "";
+                    exitoso = res.isSuccessful();
+                    codigo = res.code();
+                }
 
                 runOnUiThread(() -> {
-                    if (response.isSuccessful()) {
+                    if (isFinishing() || isDestroyed()) return;
+                    if (exitoso) {
                         try {
                             double totalAhorro = Double.parseDouble(respuestaBody);
                             animarMonto(total, totalAhorro);

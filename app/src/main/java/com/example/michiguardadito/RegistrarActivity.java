@@ -111,6 +111,7 @@ public class RegistrarActivity extends AppCompatActivity {
             @Override
             public void onFailure(Call call, IOException e) {
                 runOnUiThread(() -> {
+                    if (isFinishing() || isDestroyed()) return;
                     restaurarBoton();
                     Toast.makeText(RegistrarActivity.this, "Error de conexión. Intenta de nuevo.", Toast.LENGTH_SHORT).show();
                 });
@@ -118,11 +119,19 @@ public class RegistrarActivity extends AppCompatActivity {
 
             @Override
             public void onResponse(Call call, Response response) throws IOException {
-                String respuestaBody = response.body() != null ? response.body().string().trim() : "";
+                String respuestaBody;
+                boolean exitoso;
+                int codigo;
+                try (Response res = response) {
+                    respuestaBody = res.body() != null ? res.body().string().trim() : "";
+                    exitoso = res.isSuccessful();
+                    codigo = res.code();
+                }
 
                 runOnUiThread(() -> {
+                    if (isFinishing() || isDestroyed()) return;
                     restaurarBoton();
-                    if (response.isSuccessful() && respuestaBody.equals("true")) {
+                    if (exitoso && respuestaBody.equals("true")) {
                         Toast.makeText(RegistrarActivity.this, "¡Cuenta creada! Bienvenido", Toast.LENGTH_SHORT).show();
                         limpiarcajas();
                         Intent intent = new Intent(RegistrarActivity.this, MenuActivity.class);
@@ -130,11 +139,11 @@ public class RegistrarActivity extends AppCompatActivity {
                         startActivity(intent);
                         overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out);
                         finish();
-                    } else if (response.isSuccessful() && respuestaBody.equals("false")) {
+                    } else if (exitoso && respuestaBody.equals("false")) {
                         Toast.makeText(RegistrarActivity.this, "El usuario o correo ya existe", Toast.LENGTH_SHORT).show();
                     } else {
-                        Log.e("RegistrarActivity", "Error " + response.code() + ": " + respuestaBody);
-                        Toast.makeText(RegistrarActivity.this, "Error al registrar: " + response.code(), Toast.LENGTH_LONG).show();
+                        Log.e("RegistrarActivity", "Error " + codigo + ": " + respuestaBody);
+                        Toast.makeText(RegistrarActivity.this, "Error al registrar: " + codigo, Toast.LENGTH_LONG).show();
                     }
                 });
             }

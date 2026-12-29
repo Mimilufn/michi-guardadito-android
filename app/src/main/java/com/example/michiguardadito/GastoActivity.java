@@ -167,6 +167,7 @@ public class GastoActivity extends AppCompatActivity {
             @Override
             public void onFailure(Call call, IOException e) {
                 runOnUiThread(() -> {
+                    if (isFinishing() || isDestroyed()) return;
                     Log.e("GastoActivity", "Error de red: " + e.getMessage());
                     Snackbar.make(rootView, "Error de conexión al obtener gastos", Snackbar.LENGTH_LONG)
                             .setAction("Reintentar", v -> mostrarDatos(usuario))
@@ -176,10 +177,18 @@ public class GastoActivity extends AppCompatActivity {
 
             @Override
             public void onResponse(Call call, Response response) throws IOException {
-                String respuestaBody = response.body() != null ? response.body().string().trim() : "";
+                String respuestaBody ;
+                boolean exitoso;
+                int codigo;
+                try (Response res = response){
+                    respuestaBody = res.body() != null ? res.body().string().trim() : "";
+                    exitoso = res.isSuccessful();
+                    codigo = res.code();
+                }
 
                 runOnUiThread(() -> {
-                    if (response.isSuccessful()) {
+                    if (isFinishing() || isDestroyed()) return;
+                    if (exitoso){
                         try {
                             JSONArray datos = new JSONArray(respuestaBody);
                             List<PieEntry> entries = new ArrayList<>();

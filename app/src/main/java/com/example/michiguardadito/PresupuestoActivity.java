@@ -174,6 +174,7 @@ public class PresupuestoActivity extends AppCompatActivity {
             @Override
             public void onFailure(Call call, IOException e) {
                 runOnUiThread(() -> {
+                    if (isFinishing() || isDestroyed()) return;
                     Log.e("PresupuestoActivity", "Error de red: " + e.getMessage());
                     Toast.makeText(PresupuestoActivity.this, "Error de conexión al cargar totales", Toast.LENGTH_SHORT).show();
                 });
@@ -181,10 +182,18 @@ public class PresupuestoActivity extends AppCompatActivity {
 
             @Override
             public void onResponse(Call call, Response response) throws IOException {
-                String respuestaBody = response.body() != null ? response.body().string().trim() : "";
+                String respuestaBody;
+                boolean exitoso;
+                int codigo;
+                try (Response res = response) {
+                    respuestaBody = res.body() != null ? res.body().string().trim() : "";
+                    exitoso = res.isSuccessful();
+                    codigo = res.code();
+                }
 
                 runOnUiThread(() -> {
-                    if (response.isSuccessful()) {
+                    if (isFinishing() || isDestroyed()) return;
+                    if (exitoso) {
                         try {
                             JSONArray datos = new JSONArray(respuestaBody);
                             if (datos.length() > 0) {
@@ -235,8 +244,8 @@ public class PresupuestoActivity extends AppCompatActivity {
                             Toast.makeText(PresupuestoActivity.this, "Error al procesar los datos.", Toast.LENGTH_LONG).show();
                         }
                     } else {
-                        Log.e("PresupuestoActivity", "Error " + response.code() + ": " + respuestaBody);
-                        Toast.makeText(PresupuestoActivity.this, "Error al obtener totales: " + response.code(), Toast.LENGTH_LONG).show();
+                        Log.e("PresupuestoActivity", "Error " + codigo + ": " + respuestaBody);
+                        Toast.makeText(PresupuestoActivity.this, "Error al obtener totales: " + codigo, Toast.LENGTH_LONG).show();
                     }
                 });
             }

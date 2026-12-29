@@ -1,4 +1,6 @@
 package com.example.michiguardadito;
+import org.json.JSONException;
+import org.json.JSONObject;
 import okhttp3.Callback;
 import okhttp3.MediaType;
 import okhttp3.OkHttpClient;
@@ -191,24 +193,30 @@ public class SupabaseClient {
 
         client.newCall(request).enqueue(callback);
     }
-    public static void registrarRecordatorio(String idUsuario, String fecha, String hora, String asunto, Callback callback) {
-        String jsonBody = "{"
-                + "\"p_id_usuario\":\"" + idUsuario + "\","
-                + "\"p_fecha\":\"" + fecha + "\","
-                + "\"p_hora\":\"" + hora + "\","
-                + "\"p_asunto\":\"" + asunto + "\""
-                + "}";
 
-        RequestBody body = RequestBody.create(jsonBody, JSON);
+    private static void postRpc(String funcion, JSONObject json, Callback callback) {
+        RequestBody body = RequestBody.create(json.toString(), JSON);
         Request request = new Request.Builder()
-                .url(SUPABASE_URL + "/rest/v1/rpc/registrar_recordatorio")
+                .url(SUPABASE_URL + "/rest/v1/rpc/" + funcion)
                 .addHeader("apikey", SUPABASE_KEY)
                 .addHeader("Authorization", "Bearer " + SUPABASE_KEY)
                 .addHeader("Content-Type", "application/json")
                 .post(body)
                 .build();
-
         client.newCall(request).enqueue(callback);
+    }
+
+    public static void registrarRecordatorio(String idUsuario, String fecha, String hora, String asunto, Callback callback) {
+        try {
+            JSONObject json = new JSONObject();
+            json.put("p_id_usuario", idUsuario);
+            json.put("p_fecha", fecha);
+            json.put("p_hora", hora);
+            json.put("p_asunto", asunto);
+            postRpc("registrar_recordatorio", json, callback);
+        } catch (JSONException e) {
+            e.printStackTrace();
+        }
     }
 
     public static void obtenerRecordatorios(String idUsuario, String fecha, Callback callback) {

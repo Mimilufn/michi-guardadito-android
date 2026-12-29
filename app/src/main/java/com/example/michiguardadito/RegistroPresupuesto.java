@@ -143,6 +143,7 @@ public class RegistroPresupuesto extends AppCompatActivity {
             @Override
             public void onFailure(Call call, IOException e) {
                 runOnUiThread(() -> {
+                    if (isFinishing() || isDestroyed()) return;
                     restaurarBoton();
                     Toast.makeText(RegistroPresupuesto.this, "Error de conexión", Toast.LENGTH_SHORT).show();
                 });
@@ -150,17 +151,25 @@ public class RegistroPresupuesto extends AppCompatActivity {
 
             @Override
             public void onResponse(Call call, Response response) throws IOException {
-                String respuestaBody = response.body() != null ? response.body().string().trim() : "";
+                String respuestaBody;
+                boolean exitoso;
+                int codigo;
+                try (Response res = response) {
+                    respuestaBody = res.body() != null ? res.body().string().trim() : "";
+                    exitoso = res.isSuccessful();
+                    codigo = res.code();
+                }
 
                 runOnUiThread(() -> {
+                    if (isFinishing() || isDestroyed()) return;
                     restaurarBoton();
-                    if (response.isSuccessful() && respuestaBody.equals("true")) {
+                    if (exitoso && respuestaBody.equals("true")) {
                         Toast.makeText(RegistroPresupuesto.this, "¡Presupuesto registrado!", Toast.LENGTH_SHORT).show();
                         presupuesto.setText("");
                         cargarPresupuestos();
                     } else {
-                        Log.e("RegistroPresupuesto", "Error " + response.code() + ": " + respuestaBody);
-                        Toast.makeText(RegistroPresupuesto.this, "Error al registrar: " + response.code(), Toast.LENGTH_LONG).show();
+                        Log.e("RegistroPresupuesto", "Error " + codigo + ": " + respuestaBody);
+                        Toast.makeText(RegistroPresupuesto.this, "Error al registrar: " + codigo, Toast.LENGTH_LONG).show();
                     }
                 });
             }
@@ -191,6 +200,7 @@ public class RegistroPresupuesto extends AppCompatActivity {
             @Override
             public void onFailure(Call call, IOException e) {
                 runOnUiThread(() -> {
+                    if (isFinishing() || isDestroyed()) return;
                     Log.e("RegistroPresupuesto", "Error de red al cargar lista: " + e.getMessage());
                     pbCargando.setVisibility(View.GONE);
                     rvPresupuestos.setVisibility(View.GONE);
@@ -201,11 +211,19 @@ public class RegistroPresupuesto extends AppCompatActivity {
 
             @Override
             public void onResponse(Call call, Response response) throws IOException {
-                String respuestaBody = response.body() != null ? response.body().string().trim() : "";
+                String respuestaBody;
+                boolean exitoso;
+                int codigo;
+                try (Response res = response) {
+                    respuestaBody = res.body() != null ? res.body().string().trim() : "";
+                    exitoso = res.isSuccessful();
+                    codigo = res.code();
+                }
 
                 runOnUiThread(() -> {
+                    if (isFinishing() || isDestroyed()) return;
                     pbCargando.setVisibility(View.GONE);
-                    if (response.isSuccessful()) {
+                    if (exitoso) {
                         try {
                             JSONArray presupuestosArray = new JSONArray(respuestaBody);
                             if (presupuestosArray.length() > 0) {
@@ -231,10 +249,10 @@ public class RegistroPresupuesto extends AppCompatActivity {
                             tvMensajeVacio.setText("Error al procesar los datos.");
                         }
                     } else {
-                        Log.e("RegistroPresupuesto", "Error " + response.code() + ": " + respuestaBody);
+                        Log.e("RegistroPresupuesto", "Error " + codigo + ": " + respuestaBody);
                         rvPresupuestos.setVisibility(View.GONE);
                         layoutEstadoVacio.setVisibility(View.VISIBLE);
-                        tvMensajeVacio.setText("Error al cargar: " + response.code());
+                        tvMensajeVacio.setText("Error al cargar: " + codigo);
                     }
                 });
             }

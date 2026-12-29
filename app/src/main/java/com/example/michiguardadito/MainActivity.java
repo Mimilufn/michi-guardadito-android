@@ -17,6 +17,7 @@ import java.io.IOException;
 import okhttp3.Call;
 import okhttp3.Callback;
 import okhttp3.Response;
+import okhttp3.ResponseBody;
 
 public class MainActivity extends AppCompatActivity {
 
@@ -114,26 +115,30 @@ public class MainActivity extends AppCompatActivity {
 
             @Override
             public void onResponse(Call call, Response response) throws IOException {
-                String respuestaBody = response.body() != null ? response.body().string().trim() : "";
+                String respuestaBody;
+                try (Response res = response){
+                respuestaBody = res.body() != null ? res.body().string().trim() : "";
+                boolean exito = res.isSuccessful() && !respuestaBody.equals("[]") && !respuestaBody.isEmpty();
 
                 runOnUiThread(() -> {
+                    if (isFinishing() || isDestroyed()) return;
                     restaurarBoton();
 
-                    if (response.isSuccessful() && !respuestaBody.equals("[]") && !respuestaBody.isEmpty()) {
-                        Toast.makeText(MainActivity.this, "¡Bienvenido!", Toast.LENGTH_SHORT).show();
+                    if (exito) {
+                        Toast.makeText(MainActivity.this, "!Bienvenido!", Toast.LENGTH_SHORT).show();
                         Intent intent = new Intent(MainActivity.this, MenuActivity.class);
                         intent.putExtra(EXTRA_MESSAGE, usuarioInput);
                         limpiarcajas();
                         startActivity(intent);
                         overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out);
                         finish();
-                    } else {
-                        Toast.makeText(MainActivity.this, "Usuario o contraseña incorrectos", Toast.LENGTH_SHORT).show();
+                    }else{
+                        Toast.makeText(MainActivity.this, "Usuario o contrasena incorrecto", Toast.LENGTH_SHORT).show();
                     }
                 });
             }
-        });
-    }
+        }
+    });}
 
     public void registrar() {
         ocultarTeclado();

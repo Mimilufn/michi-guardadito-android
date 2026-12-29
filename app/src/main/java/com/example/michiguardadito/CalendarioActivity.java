@@ -201,6 +201,7 @@ public class CalendarioActivity extends AppCompatActivity {
             @Override
             public void onFailure(Call call, IOException e) {
                 runOnUiThread(() -> {
+                    if (isFinishing() || isDestroyed()) return;
                     Log.e("CalendarioActivity", "Error de red: " + e.getMessage());
                     pbCargandoEventos.setVisibility(View.GONE);
                     recyclerView.setVisibility(View.GONE);
@@ -211,11 +212,19 @@ public class CalendarioActivity extends AppCompatActivity {
 
             @Override
             public void onResponse(Call call, Response response) throws IOException {
-                String respuestaBody = response.body() != null ? response.body().string().trim() : "";
+                String respuestaBody;
+                boolean exitoso;
+                int codigo;
+                try (Response res = response) {
+                    respuestaBody = res.body() != null ? res.body().string().trim() : "";
+                    exitoso = res.isSuccessful();
+                    codigo = res.code();
+                }
 
                 runOnUiThread(() -> {
+                    if (isFinishing() || isDestroyed()) return;
                     pbCargandoEventos.setVisibility(View.GONE);
-                    if (response.isSuccessful()) {
+                    if (exitoso) {
                         try {
                             JSONArray datos = new JSONArray(respuestaBody);
                             List<Event> eventosDelDia = new ArrayList<>();
@@ -255,10 +264,10 @@ public class CalendarioActivity extends AppCompatActivity {
                             tvMensajeVacioEventos.setText("Error al procesar los datos");
                         }
                     } else {
-                        Log.e("CalendarioActivity", "Error " + response.code() + ": " + respuestaBody);
+                        Log.e("CalendarioActivity", "Error " + codigo + ": " + respuestaBody);
                         recyclerView.setVisibility(View.GONE);
                         layoutEstadoVacioEventos.setVisibility(View.VISIBLE);
-                        tvMensajeVacioEventos.setText("Error al cargar: " + response.code());
+                        tvMensajeVacioEventos.setText("Error al cargar: " + codigo);
                         Toast.makeText(CalendarioActivity.this, "Error al cargar recordatorios", Toast.LENGTH_SHORT).show();
                     }
                 });
@@ -286,17 +295,24 @@ public class CalendarioActivity extends AppCompatActivity {
         SupabaseClient.obtenerFechasConRecordatorios(usu, new Callback() {
             @Override
             public void onFailure(Call call, IOException e) {
-                runOnUiThread(() ->
-                        Log.e("CalendarioActivity", "Error al cargar fechas: " + e.getMessage())
-                );
+                runOnUiThread(() -> {
+                    if (isFinishing() || isDestroyed()) return;
+                    Log.e("CalendarioActivity", "Error al cargar fechas: " + e.getMessage());
+                });
             }
 
             @Override
             public void onResponse(Call call, Response response) throws IOException {
-                String respuestaBody = response.body() != null ? response.body().string().trim() : "";
+                String respuestaBody;
+                boolean exitoso;
+                try (Response res = response) {
+                    respuestaBody = res.body() != null ? res.body().string().trim() : "";
+                    exitoso = res.isSuccessful();
+                }
 
                 runOnUiThread(() -> {
-                    if (response.isSuccessful()) {
+                    if (isFinishing() || isDestroyed()) return;
+                    if (exitoso) {
                         try {
                             JSONArray datos = new JSONArray(respuestaBody);
                             diasConRecordatorio.clear();

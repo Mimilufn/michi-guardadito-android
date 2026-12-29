@@ -29,8 +29,8 @@
 
             <ImageButton
                 android:id="@+id/button12"
-                android:layout_width="42dp"
-                android:layout_height="42dp"
+                android:layout_width="62dp"
+                android:layout_height="74dp"
                 android:background="?attr/selectableItemBackgroundBorderless"
                 android:contentDescription="Regresar"
                 android:onClick="regresarC"

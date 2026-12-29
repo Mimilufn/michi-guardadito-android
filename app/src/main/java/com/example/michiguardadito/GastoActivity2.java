@@ -168,15 +168,22 @@ public class GastoActivity2 extends AppCompatActivity {
 
             @Override
             public void onResponse(Call call, Response response) throws IOException {
-                String respuestaBody = response.body() != null ? response.body().string().trim() : "";
-
+                String respuestaBody;
+                boolean exitoso;
+                int codigo;
+                try (Response res = response){
+                    respuestaBody = response.body() != null ? response.body().string().trim() : "";
+                    exitoso = res.isSuccessful();
+                    codigo = res.code();
+                }
                 runOnUiThread(() -> {
+                    if (isFinishing() || isDestroyed()) return;
                     restaurarBoton();
-                    if (response.isSuccessful() && respuestaBody.equals("true")) {
+                    if (exitoso && respuestaBody.equals("true")) {
                         Toast.makeText(GastoActivity2.this, "¡Gasto Registrado!", Toast.LENGTH_SHORT).show();
                         navegarAGastos();
                     } else {
-                        Log.e("GastoActivity2", "Error " + response.code() + ": " + respuestaBody);
+                        Log.e("GastoActivity2", "Error " + codigo + ": " + respuestaBody);
                         Toast.makeText(GastoActivity2.this, "Error al registrar: " + response.code(), Toast.LENGTH_LONG).show();
                     }
                 });
@@ -212,6 +219,7 @@ public class GastoActivity2 extends AppCompatActivity {
             @Override
             public void onFailure(Call call, IOException e) {
                 runOnUiThread(() -> {
+                    if (isFinishing() || isDestroyed()) return;
                     Log.e("CargarMovimientos", "Error de red: " + e.getMessage());
                     pbCargando.setVisibility(View.GONE);
                     rvMovimientos.setVisibility(View.GONE);
@@ -225,11 +233,19 @@ public class GastoActivity2 extends AppCompatActivity {
 
             @Override
             public void onResponse(Call call, Response response) throws IOException {
-                String respuestaBody = response.body() != null ? response.body().string().trim() : "";
-
+                String respuestaBody;
+                boolean exitoso;
+                int codigo;
+                try(Response res = response){
+                    respuestaBody = response.body() != null ? response.body().string().trim() : "";
+                    exitoso = res.isSuccessful();
+                    codigo = res.code();
+                }
                 runOnUiThread(() -> {
+                    if (isFinishing() || isDestroyed()) return;
                     pbCargando.setVisibility(View.GONE);
-                    if (response.isSuccessful()) {
+
+                    if (exitoso) {
                         try {
                             JSONArray datosArray = new JSONArray(respuestaBody);
                             if (datosArray.length() > 0) {
@@ -257,7 +273,7 @@ public class GastoActivity2 extends AppCompatActivity {
                             tvMensajeVacio.setText("Error al procesar los datos de movimientos.");
                         }
                     } else {
-                        Log.e("CargarMovimientos", "Error " + response.code() + ": " + respuestaBody);
+                        Log.e("CargarMovimientos", "Error " + codigo + ": " + respuestaBody);
                         rvMovimientos.setVisibility(View.GONE);
                         layoutEstadoVacio.setVisibility(View.VISIBLE);
                         tvMensajeVacio.setText("Error al cargar: " + response.code());

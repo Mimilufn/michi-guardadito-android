@@ -156,6 +156,7 @@ public class RecordatorioActivity extends AppCompatActivity {
             @Override
             public void onFailure(Call call, IOException e) {
                 runOnUiThread(() -> {
+                    if (isFinishing() || isDestroyed()) return;
                     restaurarBoton();
                     Toast.makeText(RecordatorioActivity.this, "Error de conexión", Toast.LENGTH_SHORT).show();
                 });
@@ -163,11 +164,19 @@ public class RecordatorioActivity extends AppCompatActivity {
 
             @Override
             public void onResponse(Call call, Response response) throws IOException {
-                String respuestaBody = response.body() != null ? response.body().string().trim() : "";
+                String respuestaBody;
+                boolean exitoso;
+                int codigo;
+                try (Response res = response) {
+                    respuestaBody = res.body() != null ? res.body().string().trim() : "";
+                    exitoso = res.isSuccessful();
+                    codigo = res.code();
+                }
 
                 runOnUiThread(() -> {
+                    if (isFinishing() || isDestroyed()) return;
                     restaurarBoton();
-                    if (response.isSuccessful() && respuestaBody.equals("true")) {
+                    if (exitoso && respuestaBody.equals("true")) {
                         Toast.makeText(RecordatorioActivity.this, "¡Recordatorio guardado!", Toast.LENGTH_SHORT).show();
                         Intent intent = new Intent();
                         intent.putExtra("fecha", fecha);
@@ -175,8 +184,8 @@ public class RecordatorioActivity extends AppCompatActivity {
                         finish();
                         overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out);
                     } else {
-                        Log.e("RecordatorioActivity", "Error " + response.code() + ": " + respuestaBody);
-                        Toast.makeText(RecordatorioActivity.this, "Error al guardar: " + response.code(), Toast.LENGTH_LONG).show();
+                        Log.e("RecordatorioActivity", "Error " + codigo + ": " + respuestaBody);
+                        Toast.makeText(RecordatorioActivity.this, "Error al guardar: " + codigo, Toast.LENGTH_LONG).show();
                     }
                 });
             }

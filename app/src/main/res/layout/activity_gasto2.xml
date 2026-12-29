@@ -29,8 +29,8 @@
 
             <ImageButton
                 android:id="@+id/ahorro3"
-                android:layout_width="42dp"
-                android:layout_height="42dp"
+                android:layout_width="56dp"
+                android:layout_height="55dp"
                 android:background="?attr/selectableItemBackgroundBorderless"
                 android:contentDescription="Regresar"
                 android:onClick="regresar"
